@@ -40,6 +40,7 @@ const FEATURES = [
   ["futaKabisa", "Kufuta mauzo kabisa (andika FUTA) — hakuna History wala Rudisha", "Wadai"],
   ["vifaaNet", "Vifaa vinavyotumia mfumo + onyo la internet dhaifu", "Wadai"],
   ["haririMzigo", "Hariri mzigo uliopokelewa na stock (Dukani + Godown) — jina, idadi, buying price", "Wadai"],
+  ["ripotiStock", "Ripoti ya stock — thamani ya stock iliyopo + historia ya mizigo (Print, PDF, Excel)", "Wadai"],
   ["alerts", "Tahadhari (madeni + stock ndogo)", "Wadai"],
   ["pos", "POS ya mauzo", "POS"],
   ["jumla", "Bei za jumla kwenye POS", "POS"],
@@ -49,7 +50,7 @@ const FEATURES = [
   ["whatsapp", "Risiti kwa WhatsApp", "POS"],
   ["ripoti", "Ripoti za faida (POS)", "POS"],
 ];
-const BASE_F = ["owed", "owe", "products", "mainstore", "reports", "alerts"];
+const BASE_F = ["owed", "owe", "products", "mainstore", "reports", "alerts", "ripotiStock"];   // ripotiStock: imewashwa kwa maduka yote; inaweza kuzimwa Kiwandani
 const OPT_IN_F = ["ripotiMteja", "mauzoFolda", "ripotiMpya", "futaKabisa", "vifaaNet", "haririMzigo"];   // never switched on by an edition — the owner turns it on in Kiwanda for clients who want it
 const EDITIONS = {
   mali:  { name: "Mali Yangu", price: 15000, users: 1,   f: BASE_F },

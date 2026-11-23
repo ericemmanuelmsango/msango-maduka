@@ -831,3 +831,205 @@ function saveEditStock() {
   UI.toastMsg = "✅ " + target.name + " imerekebishwa" + (diff ? ` (${diff > 0 ? "+" : ""}${diff})` : "");
   rerender();
 }
+
+/* ---------- 📊 RIPOTI YA STOCK — thamani ya stock iliyopo + historia ya mizigo (kipengele "ripotiStock", 2026-11-23) ----------
+   1) Stock iliyopo sasa: kila bidhaa — idadi, buying price, thamani (mtaji), selling price, thamani ya kuuza, faida tarajiwa.
+   2) Historia ya mizigo iliyoingia kwa kipindi (kuanzia → hadi).
+   Zote zinatoka kama 🖨️ Print, ⬇️ PDF au ⬇️ Excel. Ripoti hizi zinasoma tu — hazibadilishi data yoyote.
+   Thamani inahesabiwa kwa idadi iliyopo (> 0); bidhaa yenye stock hasi haipunguzi jumla. */
+const SR_LIB = {
+  pdf: "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+  pdfTable: "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",
+  xlsx: "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
+};
+function srStoreLabel(store) { return store === "godown" ? "Godown" : "Dukani"; }
+function srNum(n) { return _NF0.format(Math.round(n || 0)); }
+function srSellPrice(it) { const p = productByName(it.name); return p && p.price != null && p.price !== "" && Number(p.price) > 0 ? Number(p.price) : null; }
+function srRow(it) {
+  const qty = qtyOf(it.id), have = Math.max(qty, 0), buy = buyPriceOf(it), sell = srSellPrice(it);
+  return { name: it.name, cat: it.category || "Other", qty, buy, sell, buyVal: buy != null ? have * buy : 0, sellVal: sell != null ? have * sell : 0 };
+}
+function stockValueRows(store) {
+  const q = (UI.svSearch || "").trim().toLowerCase();
+  return storeItems(store)
+    .filter((it) => !q || (it.name || "").toLowerCase().includes(q))
+    .map(srRow)
+    .filter((r) => UI.svZero || r.qty > 0)
+    .sort((a, b) => a.cat.localeCompare(b.cat) || a.name.localeCompare(b.name));
+}
+function stockValueTotals(rows) {
+  const t = { items: rows.length, qty: 0, buyVal: 0, sellVal: 0, noBuy: 0, noSell: 0 };
+  rows.forEach((r) => { t.qty += Math.max(r.qty, 0); t.buyVal += r.buyVal; t.sellVal += r.sellVal; if (r.qty > 0 && r.buy == null) t.noBuy++; if (r.qty > 0 && r.sell == null) t.noSell++; });
+  t.profit = t.sellVal - t.buyVal;
+  return t;
+}
+function receivedRows(store) {
+  const from = UI.rhFrom || "0000-01-01", to = UI.rhTo || "9999-12-31";
+  return storeMovements(store)
+    .filter((m) => m.type === "in" && !m.adjust && m.date >= from && m.date <= to)
+    .map((m) => { const it = itemById(m.itemId) || {}; const price = m.price != null && m.price !== "" ? Number(m.price) : null;
+      return { date: m.date, name: it.name || "—", qty: Number(m.qty) || 0, supplier: m.supplier || "", price, value: price != null ? (Number(m.qty) || 0) * price : 0 }; })
+    .sort((a, b) => (a.date === b.date ? a.name.localeCompare(b.name) : a.date < b.date ? -1 : 1));
+}
+
+/* ripoti moja → muundo mmoja unaotumika na Print, PDF na Excel */
+function srReport(kind, store) {
+  const label = srStoreLabel(store), now = new Date().toLocaleString("en-GB");
+  if (kind === "stock") {
+    const rows = stockValueRows(store), t = stockValueTotals(rows);
+    return { kind, file: "Stock-" + label + "-" + todayStr(), title: "Stock Iliyopo na Thamani - " + label,
+      sub: "Hadi " + todayStr() + "  |  Imetolewa: " + now,
+      head: ["#", "Bidhaa", "Kundi", "Idadi", "Buying Price", "Thamani (Buying)", "Selling Price", "Thamani (Selling)"],
+      num: [0, 3, 4, 5, 6, 7],
+      rows: rows.map((r, i) => [i + 1, r.name, r.cat, r.qty, r.buy, r.buyVal, r.sell, r.sellVal]),
+      foot: ["", "JUMLA (bidhaa " + t.items + ")", "", t.qty, "", t.buyVal, "", t.sellVal],
+      summary: [["Thamani ya stock (Buying)", t.buyVal], ["Thamani ya stock (Selling)", t.sellVal], ["Faida tarajiwa", t.profit]],
+      note: [t.noBuy ? t.noBuy + " bidhaa hazina buying price" : "", t.noSell ? t.noSell + " bidhaa hazina selling price" : ""].filter(Boolean).join("; ") };
+  }
+  const rows = receivedRows(store), qty = rows.reduce((a, r) => a + r.qty, 0), val = rows.reduce((a, r) => a + r.value, 0);
+  return { kind, file: "Mizigo-" + label + "-" + (UI.rhFrom || "mwanzo") + "_" + (UI.rhTo || todayStr()), title: "Historia ya Mizigo Iliyoingia - " + label,
+    sub: "Tarehe: " + (UI.rhFrom || "mwanzo") + " hadi " + (UI.rhTo || "leo") + "  |  Imetolewa: " + now,
+    head: ["#", "Tarehe", "Bidhaa", "Idadi", "Kutoka (Supplier)", "Buying Price", "Thamani"],
+    num: [0, 3, 5, 6],
+    rows: rows.map((r, i) => [i + 1, r.date, r.name, r.qty, r.supplier, r.price, r.value]),
+    foot: ["", "", "JUMLA (mistari " + rows.length + ")", qty, "", "", val],
+    summary: [["Thamani ya mizigo yote", val]], note: "" };
+}
+/* namba → "12,500"; tupu → "—" kwenye safu za namba */
+function srCell(v, isNum) { if (v == null || v === "") return isNum ? "—" : ""; return isNum && typeof v === "number" ? srNum(v) : String(v); }
+function srText(R, v, i) { return i === 0 ? (v === "" ? "" : String(v)) : srCell(v, R.num.includes(i) && v !== ""); }
+
+function srPrint(kind, store) {
+  const R = srReport(kind, store);
+  if (!R.rows.length) { alert("Hakuna kitu cha kuprint."); return; }
+  const al = (i) => (R.num.includes(i) ? "right" : "left");
+  // msaidizi wa print (index.html) unanakili ".receipt-print" iliyo NDANI ya kipengele cha body → kifuniko kiko nje ya skrini
+  const wrap = document.createElement("div");
+  wrap.className = "sr-print";
+  wrap.style.cssText = "position:fixed;left:-20000px;top:0;width:1000px";
+  const el = document.createElement("div");
+  el.className = "receipt-print";
+  el.style.cssText = "color:#111;font-size:11px";
+  wrap.appendChild(el);
+  el.innerHTML = `<h2 style="margin:0 0 2px;font-size:16px">${esc(repShopName())}</h2>
+    <div style="font-weight:700;font-size:13px">${esc(R.title)}</div>
+    <div style="color:#666;margin-bottom:8px">${esc(R.sub)}</div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:8px">${R.summary.map(([k, v]) => `<div><span style="color:#666">${esc(k)}:</span> <b>TSh ${srNum(v)}</b></div>`).join("")}</div>
+    <table style="width:100%;border-collapse:collapse"><thead><tr>${R.head.map((h, i) => `<th style="border:1px solid #ccd;padding:4px 6px;background:#0f1f3d;color:#fff;text-align:${al(i)}">${esc(h)}</th>`).join("")}</tr></thead>
+    <tbody>${R.rows.map((r) => `<tr>${r.map((v, i) => `<td style="border:1px solid #ccd;padding:3px 6px;text-align:${al(i)}">${esc(srText(R, v, i))}</td>`).join("")}</tr>`).join("")}</tbody>
+    <tfoot><tr>${R.foot.map((v, i) => `<td style="border:1px solid #ccd;padding:3px 6px;font-weight:700;background:#eef2f7;text-align:${al(i)}">${esc(srText(R, v, i))}</td>`).join("")}</tr></tfoot></table>
+    ${R.note ? `<p style="color:#8a5a00;margin-top:6px">⚠️ ${esc(R.note)}</p>` : ""}`;
+  document.querySelectorAll(".sr-print").forEach((x) => x.remove());
+  document.body.appendChild(wrap);
+  const done = () => { wrap.remove(); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  window.print();
+  setTimeout(done, 60000);
+}
+
+async function srPdf(kind, store) {
+  const R = srReport(kind, store);
+  if (!R.rows.length) { alert("Hakuna kitu cha kuweka kwenye PDF."); return; }
+  try { await loadScriptOnce(SR_LIB.pdf); await loadScriptOnce(SR_LIB.pdfTable); }
+  catch (e) { alert("Imeshindikana kupakua PDF — angalia internet kisha jaribu tena. (🖨️ Print inafanya kazi hata bila internet)"); return; }
+  const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: R.head.length > 7 ? "landscape" : "portrait" });
+  doc.setFontSize(15); doc.text(repShopName(), 14, 16);
+  doc.setFontSize(11); doc.text(R.title, 14, 23);
+  doc.setFontSize(9); doc.setTextColor(110); doc.text(R.sub, 14, 29); doc.setTextColor(0);
+  doc.setFontSize(10); doc.text(R.summary.map(([k, v]) => k + ": TSh " + srNum(v)).join("    |    "), 14, 36);
+  doc.autoTable({
+    startY: 40, head: [R.head], body: R.rows.map((r) => r.map((v, i) => srText(R, v, i))),
+    foot: [R.foot.map((v, i) => srText(R, v, i))], showFoot: "lastPage",
+    styles: { fontSize: 8.5, cellPadding: 1.6 }, columnStyles: Object.fromEntries(R.num.map((c) => [c, { halign: "right" }])),
+    headStyles: { fillColor: [15, 31, 61], textColor: 255, fontStyle: "bold" },
+    footStyles: { fillColor: [235, 239, 245], textColor: 20, fontStyle: "bold" },
+    didParseCell: (d) => { if ((d.section === "head" || d.section === "foot") && R.num.includes(d.column.index)) d.cell.styles.halign = "right"; },
+  });
+  if (R.note) { doc.setFontSize(9); doc.setTextColor(140, 90, 0); doc.text("Angalizo: " + R.note, 14, doc.lastAutoTable.finalY + 6); }
+  doc.save(R.file + ".pdf");
+}
+
+async function srExcel(kind, store) {
+  const R = srReport(kind, store);
+  if (!R.rows.length) { alert("Hakuna kitu cha kuweka kwenye Excel."); return; }
+  const aoa = [[repShopName()], [R.title], [R.sub], [], R.head, ...R.rows.map((r) => r.map((v) => (v == null ? "" : v))), R.foot, [],
+    ...R.summary.map(([k, v]) => [k, Math.round(v)])];
+  if (R.note) aoa.push(["Angalizo: " + R.note]);
+  try { await loadScriptOnce(SR_LIB.xlsx); } catch (e) {}
+  if (window.XLSX) {
+    const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = R.head.map((h, i) => ({ wch: i === 0 ? 5 : /Bidhaa/.test(h) ? 34 : 16 }));
+    const wb = window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(wb, ws, kind === "stock" ? "Stock" : "Mizigo");
+    window.XLSX.writeFile(wb, R.file + ".xlsx");
+    return;
+  }
+  // bila internet: faili la CSV — Excel inalifungua vilevile
+  const csv = "﻿" + aoa.map((r) => r.map((v) => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = R.file + ".csv"; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function srButtons(kind, store) {
+  return `<div class="no-print" style="display:flex;gap:6px;flex-wrap:wrap">
+    <button class="btn btn-sm btn-ghost" onclick="srPrint('${kind}','${store}')">🖨️ Print</button>
+    <button class="btn btn-sm btn-primary" onclick="srPdf('${kind}','${store}')">⬇️ PDF</button>
+    <button class="btn btn-sm" style="background:#1d6f42;color:#fff" onclick="srExcel('${kind}','${store}')">⬇️ Excel</button></div>`;
+}
+
+/* paneli: 📊 Stock iliyopo na thamani yake */
+function renderStockValuePanel(store) {
+  if (!UI.svOpen) UI.svOpen = {};
+  const open = !!UI.svOpen[store], label = srStoreLabel(store);
+  const all = stockValueTotals(storeItems(store).map(srRow).filter((r) => r.qty > 0));
+  const kpi = (t, v, c) => `<div style="flex:1 1 120px;min-width:120px;border:1px solid var(--line);border-radius:10px;padding:8px 10px"><div style="font-size:11.5px;color:#6b7280">${t}</div><div style="font-weight:700;font-size:15px;${c ? "color:" + c : ""}">${v}</div></div>`;
+  let body = "";
+  if (open) {
+    const rows = stockValueRows(store), t = stockValueTotals(rows);
+    body = `
+    <div class="no-print" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0">
+      <input id="sv-search-${store}" class="field field-sm" style="max-width:240px" placeholder="🔍 Tafuta bidhaa..." value="${esc(UI.svSearch || "")}" oninput="UI.svSearch=this.value;softRerender();">
+      <label style="font-size:12.5px;display:flex;gap:4px;align-items:center"><input type="checkbox" ${UI.svZero ? "checked" : ""} onchange="UI.svZero=this.checked;rerender();"> Onyesha zenye 0</label>
+      <span style="flex:1"></span>${srButtons("stock", store)}
+    </div>
+    ${rows.length === 0 ? `<p class="empty-note">Hakuna bidhaa${UI.svSearch ? ` zinazolingana na "${esc(UI.svSearch)}"` : " zenye stock"}.</p>` : `
+    <div style="overflow-x:auto"><table class="recent-table sv-table" style="min-width:720px">
+      <thead><tr><th style="text-align:left">Bidhaa</th><th style="text-align:left">Kundi</th><th style="text-align:right">Idadi</th><th style="text-align:right">Buying</th><th style="text-align:right">Thamani (Buying)</th><th style="text-align:right">Selling</th><th style="text-align:right">Thamani (Selling)</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.cat)}</td><td class="rt-amount" style="${r.qty <= 0 ? "color:#dc2636" : ""}">${r.qty}</td>
+        <td class="rt-amount">${r.buy != null ? srNum(r.buy) : "—"}</td><td class="rt-amount">${srNum(r.buyVal)}</td>
+        <td class="rt-amount">${r.sell != null ? srNum(r.sell) : "—"}</td><td class="rt-amount">${srNum(r.sellVal)}</td></tr>`).join("")}</tbody>
+      <tfoot><tr style="font-weight:700;background:var(--paper-alt,#f6f8fb)"><td>JUMLA (${t.items})</td><td></td><td class="rt-amount">${srNum(t.qty)}</td><td></td><td class="rt-amount">${srNum(t.buyVal)}</td><td></td><td class="rt-amount">${srNum(t.sellVal)}</td></tr></tfoot>
+    </table></div>
+    ${t.noBuy || t.noSell ? `<p style="font-size:11.5px;color:#b8862f;margin-top:6px">⚠️ ${esc(stockValueNote(t))} — hazihesabiwi kwenye thamani.</p>` : ""}`}`;
+  }
+  return `
+  <div class="panel" style="margin-top:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <h3 style="margin:0">📊 Stock Iliyopo na Thamani — ${label}</h3>
+      <button class="btn btn-sm ${open ? "btn-ghost" : "btn-primary"}" onclick="UI.svOpen['${store}']=!UI.svOpen['${store}'];rerender();">${open ? "▲ Funga" : "📊 Angalia Stock na Thamani"}</button>
+    </div>
+    <div class="sv-kpis" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      ${kpi("Bidhaa zenye stock", srNum(all.items))}${kpi("Idadi yote", srNum(all.qty))}
+      ${kpi("Thamani (Buying)", fmt(all.buyVal))}${kpi("Thamani (Selling)", fmt(all.sellVal))}${kpi("Faida tarajiwa", fmt(all.profit), all.profit < 0 ? "#dc2636" : "#08875a")}
+    </div>
+    ${body}
+  </div>`;
+}
+function stockValueNote(t) { return [t.noBuy ? t.noBuy + " bidhaa hazina buying price" : "", t.noSell ? t.noSell + " bidhaa hazina selling price (weka bei kwenye Products)" : ""].filter(Boolean).join(" · "); }
+
+/* ndani ya "All Received": chagua kipindi kisha toa historia ya mizigo */
+function renderReceivedExport(store) {
+  if (UI.rhFrom == null) UI.rhFrom = todayStr().slice(0, 8) + "01";
+  if (UI.rhTo == null) UI.rhTo = todayStr();
+  const rows = receivedRows(store), val = rows.reduce((a, r) => a + r.value, 0);
+  return `<div class="no-print" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:var(--paper-alt,#f6f8fb)">
+    <div style="font-weight:600;font-size:13px;margin-bottom:6px">📄 Toa historia ya mizigo (Print / PDF / Excel)</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:12.5px">Kuanzia</span><input class="field field-sm" style="width:auto" type="date" value="${esc(UI.rhFrom)}" onchange="UI.rhFrom=this.value;rerender();">
+      <span style="font-size:12.5px">hadi</span><input class="field field-sm" style="width:auto" type="date" value="${esc(UI.rhTo)}" onchange="UI.rhTo=this.value;rerender();">
+      <span class="rh-count" style="font-size:12.5px;color:#6b7280">Mizigo ${rows.length} · ${fmt(val)}</span>
+      <span style="flex:1"></span>${srButtons("received", store)}
+    </div></div>`;
+}

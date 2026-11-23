@@ -4490,6 +4490,8 @@ function renderMainStorePage(store) {
     ${items.length === 0 ? `<p class="empty-note">No stock items yet. Receive your first delivery to get started.</p>` : renderStockByCategory(store)}
   </div>
 
+  ${typeof optF === "function" && optF("ripotiStock") ? renderStockValuePanel(store) : ""}
+
   <div class="panel" style="margin-top:16px">
     <h3>📥 All Received — ${label} (${storeMovements(store).filter((m) => m.type === "in").length})</h3>
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
@@ -4498,6 +4500,7 @@ function renderMainStorePage(store) {
       <input class="field field-sm" style="width:auto" type="date" value="${esc(UI.stockDateFilter || "")}" onchange="UI.stockDateFilter=this.value;rerender();">
       ${UI.stockDateFilter ? `<button class="btn btn-ghost btn-sm" onclick="UI.stockDateFilter='';rerender();">Clear</button>` : ""}
     </div>
+    ${typeof optF === "function" && optF("ripotiStock") ? renderReceivedExport(store) : ""}
     ${renderMovementsByMonth(storeMovements(store).filter((m) => m.type === "in" && (!UI.stockDateFilter || m.date === UI.stockDateFilter)), UI.receivedSearch, "openReceivedMonths" + store)}
   </div>
 
