@@ -4700,7 +4700,7 @@ function deleteMovement(id) {
 /* =====================================================================
    POKEA MZIGO — receive a supplier's delivery (many items at once)
    ===================================================================== */
-function newDeliveryRow() { return { id: uid(), name: "", price: "", qty: "", category: "" }; }
+function newDeliveryRow() { return { id: uid(), name: "", price: "", qty: "", category: "", limit: "" }; }
 function startReceiveStock(store) {
   UI.stockForm = { store, supplier: "", date: todayStr(), ref: "", note: "", rows: [newDeliveryRow(), newDeliveryRow(), newDeliveryRow()] };
   UI.deliveryMsg = null;
@@ -4712,7 +4712,7 @@ function deliveryRowHint(f, r) {
   const item = storeItems(f.store).find((it) => it.name.toLowerCase() === r.name.trim().toLowerCase());
   if (item) {
     const bp = buyPriceOf(item);
-    let t = `In stock: ${qtyOf(item.id)}${bp != null ? ` · last buying price ${fmt(bp)}` : ""}`;
+    let t = `In stock: ${qtyOf(item.id)}${bp != null ? ` · last buying price ${fmt(bp)}` : ""} · limit ${item.lowStockLimit != null && item.lowStockLimit !== "" ? item.lowStockLimit : "haijawekwa"}`;
     const p = Number(r.price);
     if (bp != null && p > 0 && p !== bp) t += ` · <strong style="color:${p > bp ? "#dc2636" : "var(--green)"}">${p > bp ? "▲ higher" : "▼ lower"} than last time</strong>`;
     return t;
@@ -4727,7 +4727,7 @@ function renderReceiveForm() {
   const f = UI.stockForm;
   const total = f.rows.reduce((s, r) => s + deliveryRowTotal(r), 0);
   const count = f.rows.filter((r) => r.name.trim() && Number(r.qty) > 0).length;
-  const cols = "grid-template-columns:1.6fr 1fr .6fr 1fr auto";
+  const cols = "grid-template-columns:1.6fr 1fr .6fr .7fr 1fr auto";
   return `
   <div class="entry-form" style="margin-top:12px">
     <label class="due-label">🚚 Supplier (aliyeleta mzigo)</label>
@@ -4744,13 +4744,14 @@ function renderReceiveForm() {
     </div>
     <div class="items-block" style="margin-top:6px">
       <div class="item-row item-row-head" style="${cols}">
-        <span>Item</span><span>Buying price</span><span>Qty</span><span>Total</span><span></span>
+        <span>Item</span><span>Buying price</span><span>Qty</span><span title="Stock ikifika idadi hii au chini, unapata tahadhari">Limit ⚠️</span><span>Total</span><span></span>
       </div>
       ${f.rows.map((r) => `
         <div class="item-row" style="${cols}">
           <input list="product-datalist" id="dr-name-${r.id}" class="field field-sm" placeholder="Item name" value="${esc(r.name)}" oninput="setDeliveryRow('${r.id}','name',this.value)" onchange="onDeliveryItemChange('${r.id}')">
           <input id="dr-price-${r.id}" class="field field-sm" type="text" inputmode="decimal" placeholder="Bei ya kununua" value="${esc(r.price)}" oninput="this.value=sanitizeNum(this.value);setDeliveryRow('${r.id}','price',this.value)">
           <input id="dr-qty-${r.id}" class="field field-sm" type="text" inputmode="numeric" placeholder="Qty" value="${esc(r.qty)}" oninput="this.value=sanitizeNum(this.value);setDeliveryRow('${r.id}','qty',this.value)">
+          <input id="dr-limit-${r.id}" class="field field-sm" type="text" inputmode="numeric" placeholder="Limit" title="Tahadhari stock ikifika idadi hii" value="${esc(r.limit || "")}" oninput="this.value=sanitizeNum(this.value);setDeliveryRow('${r.id}','limit',this.value)">
           <span class="item-line-total" id="lt-${r.id}">${fmt(deliveryRowTotal(r))}</span>
           ${f.rows.length > 1 ? `<button class="icon-btn" title="Remove row" onclick="removeDeliveryRow('${r.id}')">🗑️</button>` : `<span></span>`}
         </div>
@@ -4785,7 +4786,7 @@ function setDeliveryRow(rowId, field, value) {
   const r = f.rows.find((x) => x.id === rowId);
   if (!r) return;
   r[field] = value;
-  if (field === "name" || field === "category") return;
+  if (field === "name" || field === "category" || field === "limit") return;
   refreshDeliveryTotals(rowId);
 }
 // When an item is picked, suggest the last buying price (you can change it).
@@ -4797,6 +4798,10 @@ function onDeliveryItemChange(rowId) {
     const item = storeItems(f.store).find((it) => it.name.toLowerCase() === r.name.trim().toLowerCase());
     const bp = item ? buyPriceOf(item) : (productByName(r.name) || {}).buyPrice;
     if (bp != null && bp !== "") r.price = String(Math.round(Number(bp)));
+  }
+  if (!r.limit && r.name.trim()) {   // limit iliyopo tayari kwa bidhaa hii — unaweza kuibadilisha hapa
+    const it = storeItems(f.store).find((x) => x.name.toLowerCase() === r.name.trim().toLowerCase());
+    if (it && it.lowStockLimit != null && it.lowStockLimit !== "") r.limit = String(it.lowStockLimit);
   }
   if (f.rows[f.rows.length - 1].id === rowId && r.name.trim()) f.rows.push(newDeliveryRow()); // always keep a spare empty row
   rerender();
@@ -4821,10 +4826,15 @@ function submitDelivery(andPrint) {
     const name = r.name.trim();
     const qty = Number(r.qty);
     const price = r.price !== "" ? Number(r.price) : null;
+    const limit = String(r.limit || "").trim() !== "" && Number(r.limit) >= 0 ? String(Number(r.limit)) : null;
     let item = storeItems(f.store).find((it) => it.name.toLowerCase() === name.toLowerCase());
     if (!item) {
-      item = { id: uid(), name, category: r.category || guessCategory(name), lowStockLimit: null, store: f.store };
+      item = { id: uid(), name, category: r.category || guessCategory(name), lowStockLimit: limit, store: f.store };
       STATE.stockItems.push(item);
+    } else if (limit != null && String(item.lowStockLimit ?? "") !== limit) {
+      const id = item.id;
+      STATE.stockItems = STATE.stockItems.map((it) => (it.id === id ? { ...it, lowStockLimit: limit } : it));
+      item = STATE.stockItems.find((it) => it.id === id);
     }
     const movementId = uid();
     STATE.stockMovements.push({ id: movementId, itemId: item.id, type: "in", qty, supplier, date, price, deliveryId });
@@ -4835,10 +4845,8 @@ function submitDelivery(andPrint) {
   const total = savedRows.reduce((s, r) => s + r.total, 0);
   STATE.deliveries.push({ id: deliveryId, store: f.store, supplier, date, ref: f.ref.trim(), note: f.note.trim(), rows: savedRows, total, archived: false, createdAt: Date.now() });
 
-  saveStockItems();
-  saveStockMovements();
-  saveProducts();
-  saveDeliveries();
+  // orodha zote nne kwenye batch MOJA: stock, historia, bei na mzigo vinafika cloud pamoja (au hakuna kimoja)
+  saveFieldsTogether(["stockItems", "stockMovements", "products", "deliveries"]).catch(() => {});
   UI.stockForm = null;
   UI.deliveryListMsg = { ok: true, text: `✅ Mzigo from ${supplier} saved — ${savedRows.length} item(s), total ${fmt(total)}. Stock and buying prices updated.` };
   if (andPrint) UI.grnId = deliveryId;
