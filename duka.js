@@ -595,3 +595,51 @@ function dukaLoginHeader() {
   return b ? `<div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7">Mfumo wa</div><h2 style="margin:0">${dukaEsc(b.name)}</h2>${b.tagline ? `<div style="opacity:.7;font-size:13px">${dukaEsc(b.tagline)}</div>` : ""}`
     : `<h2 style="margin:0">Msango Maduka</h2>`;
 }
+
+/* =====================================================================
+   🔄 SASISHA MWENYEWE — kifaa chochote (POS, Wadai, pakiti, Kiwanda, Ofisi) kilichoachwa wazi kwa siku nyingi
+   kinapata toleo jipya. Zamani tab iliyobaki wazi iliendelea kutumia code ya ZAMANI milele — na code ya zamani
+   iliandika orodha nzima juu ya kazi ya vifaa vingine (mauzo/stock "yanapotea"). Sasa kila dakika 3 (na kila
+   tab inaporudi mbele) inasoma version.json; build ikiwa tofauti, inajifungua upya PALE TU ikiwa salama:
+   tab haionekani, au hakuna mtu aliyegusa kwa dakika 2 na hakuna fomu/kikapu chenye kitu ndani.
+   ⚠️ KILA UNAPOPELEKA (push) MABADILIKO: badilisha "build" kwenye version.json na DUKA_BUILD hapa chini ziwe sawa.
+   ===================================================================== */
+const DUKA_BUILD = "2026-11-30a";
+let _dukaNewBuild = null, _dukaTouched = Date.now();
+["pointerdown", "keydown", "touchstart", "input"].forEach((ev) => window.addEventListener(ev, () => { _dukaTouched = Date.now(); }, { passive: true, capture: true }));
+function dukaBusy() {
+  try {
+    if (typeof U !== "undefined" && U && Array.isArray(U.cart) && U.cart.length) return true;          // POS: kikapu kina bidhaa
+    if (typeof PK !== "undefined" && PK && PK.modalHtml) return true;                                  // pakiti: dirisha liko wazi
+    if (document.getElementById("duka-rep")) return true;
+    const fields = document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=color]):not([type=date]):not([type=month]):not([readonly]), textarea");
+    for (const el of fields) if (el.offsetParent !== null && String(el.value || "").trim() !== "" && el.value !== el.defaultValue) return true;
+  } catch (e) {}
+  return false;
+}
+function dukaMaybeReload() {
+  if (!_dukaNewBuild) return;
+  const idle = Date.now() - _dukaTouched > 120e3;
+  if (document.hidden || (idle && !dukaBusy())) { try { sessionStorage.setItem("duka_upd", _dukaNewBuild); } catch (e) {} location.reload(); }
+  else if (!document.getElementById("duka-upd")) {
+    const b = document.createElement("div"); b.id = "duka-upd";
+    b.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:998;background:#172033;color:#fff;border-radius:12px;padding:10px 14px;font:600 13.5px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center";
+    b.innerHTML = `🔄 Toleo jipya la mfumo lipo <button style="border:0;border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer;background:#08b66c;color:#fff">Sasisha sasa</button>`;
+    b.querySelector("button").onclick = () => location.reload();
+    document.body.appendChild(b);
+  }
+}
+function dukaCheckBuild() {
+  if (!/^https?:/.test(location.protocol) || !window.fetch) return;
+  fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((v) => {
+    if (v && v.build && v.build !== DUKA_BUILD) {
+      // seva ikiendelea kutoa duka.js ya zamani (cache), usijifungue upya mfululizo: mara moja tu kwa build hiyo
+      let tried = ""; try { tried = sessionStorage.getItem("duka_upd") || ""; } catch (e) {}
+      if (tried === v.build) return;
+      _dukaNewBuild = v.build; dukaMaybeReload();
+    }
+  }).catch(() => {});
+}
+setTimeout(dukaCheckBuild, window.__dukaBuildWait != null ? window.__dukaBuildWait : 20e3);
+setInterval(() => { dukaCheckBuild(); dukaMaybeReload(); }, 180e3);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) dukaCheckBuild(); else dukaMaybeReload(); });
