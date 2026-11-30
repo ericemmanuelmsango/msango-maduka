@@ -140,7 +140,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="mtandao.js?v=1"></script>
-<script src="duka.js?v=19"></script>
+<script src="duka.js?v=20"></script>
 <script src="hifadhi.js?v=2"></script>
 <script src="logo-gen.js?v=2"></script>
 <script src="demo.js?v=1"></script>
@@ -521,27 +521,32 @@ function vCreds(s) {
   <p class="note">PIN hazionekani kwa usalama — ukisahau, weka mpya. Mteja akibadilisha password ya kuingia kwa link, hutaiona hapa.</p>`;
 }
 function dukaForgotFor(email) { auth.sendPasswordResetEmail(email).then(() => toast("📧 Link imetumwa kwa " + email)).catch((e) => toast("Haikutumwa: " + (e.message || ""))); }
-function noteLoginPw(code) { const pw = (prompt("Password uliyokubaliana na mteja (kumbukumbu yako):") || "").trim(); if (pw) adminUpdateShop(code, { loginPw: pw }).then(() => toast("✅ Imehifadhiwa")); }
+function noteLoginPw(code) { const pw = (prompt("Password uliyokubaliana na mteja (kumbukumbu yako):") || "").trim(); if (pw) adminUpdateShop(code, { loginPw: pw }).then(() => toast("✅ Imehifadhiwa"), (e) => toast("Haikuhifadhika: " + (e.message || ""))); }
 async function setAppPw(code) {
   const pw = (prompt("Password mpya ya mfumo (Wadai) — herufi 4+:") || "").trim(); if (!pw) return;
   if (pw.length < 4) return toast("Herufi 4 au zaidi");
-  await db.collection("shops").doc(code).collection("data").doc("data").set({ settings: { appPassword: pw } }, { merge: true });
+  try { await db.collection("shops").doc(code).collection("data").doc("data").set({ settings: { appPassword: pw } }, { merge: true }); }
+  catch (e) { return toast("Haikuhifadhika: " + (e.message || "")); }
   toast("✅ Password ya mfumo sasa ni " + pw); loadCreds(code);
 }
 async function setRptPw(code) {
   const pw = (prompt("Password mpya ya Ripoti — herufi 4+:") || "").trim(); if (!pw) return;
   if (pw.length < 4) return toast("Herufi 4 au zaidi");
-  await db.collection("shops").doc(code).collection("data").doc("data").set({ settings: { reportsPassword: pw } }, { merge: true });
+  try { await db.collection("shops").doc(code).collection("data").doc("data").set({ settings: { reportsPassword: pw } }, { merge: true }); }
+  catch (e) { return toast("Haikuhifadhika: " + (e.message || "")); }
   toast("✅ Password ya Ripoti sasa ni " + pw); loadCreds(code);
 }
 async function setPin(code, uid, name) {
   const pin = (prompt("PIN mpya ya " + name + " (namba 4–6):") || "").trim(); if (!pin) return;
   if (!/^\d{4,6}$/.test(pin)) return toast("PIN iwe namba 4 hadi 6");
-  const ref = db.collection("shops").doc(code).collection("data").doc("pos_settings");
-  const users = (((await ref.get()).data() || {}).users || []).map((u) => ({ ...u }));
-  const u = users.find((x) => x.id === uid); if (!u) return toast("Mtumiaji hakupatikana");
-  u.pinHash = await dukaPinHash(uid, pin);
-  await ref.set({ users }, { merge: true }); toast("✅ PIN ya " + name + " sasa ni " + pin); loadCreds(code);
+  try {
+    const ref = db.collection("shops").doc(code).collection("data").doc("pos_settings");
+    const users = (((await ref.get()).data() || {}).users || []).map((u) => ({ ...u }));
+    const u = users.find((x) => x.id === uid); if (!u) return toast("Mtumiaji hakupatikana");
+    u.pinHash = await dukaPinHash(uid, pin);
+    await ref.set({ users }, { merge: true });
+  } catch (e) { return toast("Haikuhifadhika: " + (e.message || "")); }
+  toast("✅ PIN ya " + name + " sasa ni " + pin); loadCreds(code);
 }
 async function packPin(code, uid) {
   const pin = (($("#pkpin-" + uid) || {}).value || "").trim();
@@ -551,8 +556,9 @@ async function packPin(code, uid) {
   try { await db.collection("shops").doc(code).collection("data").doc(uid).update({ pinHash: hash, at: Date.now() }); toast("✅ PIN mpya ni " + pin); loadCreds(code); } catch (e) { toast("Haikuhifadhika: " + (e.message || "")); }
 }
 function addMember(code) {
-  const em = (prompt("Email ya kuongeza (lazima iwe imesajiliwa Firebase → Authentication):") || "").trim().toLowerCase(); if (!em) return;
-  adminUpdateShop(code, { members: firebase.firestore.FieldValue.arrayUnion(em) }).then(() => toast("✅ " + em + " ameongezwa"));
+  const em = dukaEmail(prompt("Email ya kuongeza (lazima iwe imesajiliwa Firebase → Authentication):") || ""); if (!em) return;
+  if (!dukaEmailOk(em)) return toast(DUKA_EMAIL_BAD);
+  adminUpdateShop(code, { members: firebase.firestore.FieldValue.arrayUnion(em) }).then(() => toast("✅ " + em + " ameongezwa"), (e) => toast("Haikuongezwa: " + (e.message || "")));
 }
 
 /* ---------- 🐞 hitilafu & ripoti za wateja ---------- */

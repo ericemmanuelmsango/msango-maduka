@@ -183,7 +183,7 @@ table.t td.r,table.t th.r{text-align:right}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="mtandao.js?v=1"></script>
-<script src="duka.js?v=19"></script>
+<script src="duka.js?v=20"></script>
 <script>
 /* ---------- Blueprint data (from E.E.Msango Company Blueprint) ---------- */
 const ED = {
@@ -575,13 +575,32 @@ function sMfumo(c){
     <p class="note">Ukirekodi malipo kwenye tab ya <b>Malipo</b>, muda wa mfumo unaongezwa wenyewe na mfumo unajiwasha.</p></div>`;
 }
 /* malipo → ongeza muda wa mfumo */
-async function payExtend(c,amt){
+/* siku za mfumo kwa kiasi kilicholipwa: kulingana na ada kamili ya mwezi (mfumo + huduma za kila mwezi).
+   Nusu ya ada = siku 15, ada kamili = siku 30, ada ya miezi 2 = siku 60 — hakuna mwezi wa bure kwa malipo kidogo. */
+function payDays(c,amt){
+  const s=c&&c.shopCode&&SHOPS[c.shopCode];
+  const monthly=monthlyOf(c)||(s&&(s.monthly||(EDITIONS[s.edition]||EDITIONS.duka).price))||0;
+  if(!(monthly>0)||!(amt>0)) return 0;
+  return Math.round(30*amt/monthly);
+}
+async function payExtend(c,amt,payId){
   if(c&&c.stage!=="paid") upd(c.id,x=>stamp(x,"paid"));   // malipo ya kwanza → "Analipa"
   const s=c.shopCode&&SHOPS[c.shopCode]; if(!s) return;
-  const monthly=s.monthly||(EDITIONS[s.edition]||EDITIONS.duka).price||monthlyOf(c)||1;
-  const months=Math.max(1,Math.floor(amt/monthly+0.0001));
-  try{ const until=await adminExtend(s.code,30*months); toast("✅ Malipo yamehifadhiwa · mfumo umewashwa hadi "+fmtDate(until)) }
+  const days=payDays(c,amt);
+  if(days<1){ toast("Malipo yamehifadhiwa — kiasi ni kidogo mno kuongeza siku kwenye mfumo"); return }
+  try{ const until=await adminExtend(s.code,days);
+    if(payId) upd(c.id,x=>{ const p=(x.payments||[]).find(y=>y.id===payId); if(p){ p.days=days; p.shopCode=s.code } });
+    toast("✅ Malipo yamehifadhiwa · siku "+days+" · mfumo umewashwa hadi "+fmtDate(until)) }
   catch(e){ toast("Malipo yamehifadhiwa, lakini muda haukuongezwa: "+(e.message||"")) }
+}
+/* kuondoa malipo → siku zilizoongezwa na malipo hayo zinarudishwa nyuma */
+async function payRemove(c,pid){
+  const p=(c.payments||[]).find(x=>x.id===pid); if(!p) return;
+  upd(c.id,x=>x.payments=x.payments.filter(y=>y.id!==pid));
+  const code=p.shopCode||c.shopCode;
+  if(!p.days||!code||!SHOPS[code]){ toast("Malipo yameondolewa"+(code&&SHOPS[code]?" — muda wa mfumo haukubadilishwa (rekodi ya zamani), urekebishe Kiwandani kama inahitajika":"")); return }
+  try{ const until=await adminShorten(code,p.days); toast("Malipo yameondolewa · siku "+p.days+" zimerudishwa nyuma · sasa hadi "+fmtDate(until)) }
+  catch(e){ toast("Malipo yameondolewa, lakini muda haukupunguzwa: "+(e.message||"")) }
 }
 function sMalipo(c){
   const P=(c.payments||[]).slice().sort((a,b)=>(b.month+b.date).localeCompare(a.month+a.date));
@@ -718,9 +737,10 @@ document.addEventListener("click",async ev=>{
     case "delete": if(guard()) return; { const id=openId; delete S.clients[id]; openId=null; del("clients/"+id); render(); toast("Mteja amefutwa") } break;
     case "useReco": case "edition": if(guard()) return; upd(openId,x=>{x.edition=b.dataset.e; if(x.setupFee==null) x.setupFee=suggestSetup(x.needs)}); toast(ED[b.dataset.e].name+" imechaguliwa"); break;
     case "rmAddon": if(guard()) return; upd(openId,x=>x.addons.splice(+b.dataset.i,1)); break;
-    case "rmPay": if(guard()) return; upd(openId,x=>x.payments=x.payments.filter(p=>p.id!==b.dataset.pid)); break;
-    case "quickpay": if(guard()) return; { const id=b.dataset.id, cl=S.clients[id], amt=monthlyOf(cl)-paidFor(cl,payMonth);
-      upd(id,x=>{x.payments=x.payments||[]; x.payments.push({id:uid(),month:payMonth,amount:amt,date:todayL(),method:"M-Pesa"})}); toast("Malipo ya "+tzs(amt)+" yamewekwa"); payExtend(S.clients[id],amt) } break;
+    case "rmPay": if(guard()) return; { const p=(c.payments||[]).find(x=>x.id===b.dataset.pid); if(p&&p.days&&!confirm("Ondoa malipo ya "+tzs(p.amount)+"? Siku "+p.days+" zitarudishwa nyuma kwenye mfumo wake.")) return; payRemove(c,b.dataset.pid) } break;
+    case "quickpay": if(guard()) return; { const id=b.dataset.id, cl=S.clients[id], amt=monthlyOf(cl)-paidFor(cl,payMonth), pid=uid();
+      if(!(amt>0)){ toast("Mwezi huu tayari umelipwa wote"); break }
+      upd(id,x=>{x.payments=x.payments||[]; x.payments.push({id:pid,month:payMonth,amount:amt,date:todayL(),method:"M-Pesa"})}); toast("Malipo ya "+tzs(amt)+" yamewekwa"); payExtend(S.clients[id],amt,pid) } break;
     case "rmHelper": if(guard()) return; S.config.helpers=S.config.helpers.filter((_,i)=>i!==+b.dataset.i); saveConfig(); break;
     case "copy": { const el=$("#doc-"+b.dataset.w); try{ await navigator.clipboard.writeText(el.textContent); toast("Imenakiliwa — bandika kwenye WhatsApp") }catch{ const r=document.createRange(); r.selectNodeContents(el); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast("Maandishi yamechaguliwa — nakili kwa mkono") } } break;
     case "dlContract": if(!downloads) return; try{ await downloads.save({filename:"Mkataba-"+(c.name||"mteja").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")+".html",data:contractHTML(c)}); toast("Mkataba umepakuliwa — ufungue kisha uchapishe") }catch(e){ if(e?.code!=="declined") toast("Haikupakuliwa. Tumia Nakili badala yake.") } break;
@@ -739,7 +759,7 @@ document.addEventListener("submit",ev=>{
   if(f.id==="addonForm"){ const n=$("#ad-name").value.trim(), p=+$("#ad-price").value||0; if(!n){ toast("Andika jina la nyongeza"); return }
     upd(openId,x=>{x.addons=x.addons||[]; x.addons.push({name:n,price:p,kind:$("#ad-kind").value})}); }
   if(f.id==="payForm"){ const amt=+$("#p-amt").value; if(!(amt>0)){ toast("Weka kiasi sahihi"); return }
-    upd(openId,x=>{x.payments=x.payments||[]; x.payments.push({id:uid(),month:$("#p-month").value,amount:amt,date:$("#p-date").value,method:$("#p-method").value})}); toast("Malipo yamehifadhiwa"); payExtend(S.clients[openId],amt); }
+    const pid=uid(); upd(openId,x=>{x.payments=x.payments||[]; x.payments.push({id:pid,month:$("#p-month").value,amount:amt,date:$("#p-date").value,method:$("#p-method").value})}); toast("Malipo yamehifadhiwa"); payExtend(S.clients[openId],amt,pid); }
 });
 document.addEventListener("change",ev=>{
   const el=ev.target;

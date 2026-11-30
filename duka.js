@@ -458,6 +458,15 @@ async function adminExtend(code, days) {
   await ref.update({ paidUntil, active: true });
   return paidUntil;
 }
+/* Malipo yaliyorekodiwa kimakosa yakiondolewa → rudisha siku zake nyuma (haiwashi wala kuzima mfumo) */
+async function adminShorten(code, days) {
+  const ref = db.collection("shops").doc(code);
+  const s = (await ref.get()).data() || {};
+  if (!s.paidUntil) return s.paidUntil;
+  const paidUntil = s.paidUntil - Math.round(days) * DAY;
+  await ref.update({ paidUntil });
+  return paidUntil;
+}
 async function adminDeleteShop(code) {
   const ref = db.collection("shops").doc(code);
   const s = (await ref.get()).data() || {};
