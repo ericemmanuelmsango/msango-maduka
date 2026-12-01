@@ -604,7 +604,7 @@ function dukaLoginHeader() {
    tab haionekani, au hakuna mtu aliyegusa kwa dakika 2 na hakuna fomu/kikapu chenye kitu ndani.
    ⚠️ KILA UNAPOPELEKA (push) MABADILIKO: badilisha "build" kwenye version.json na DUKA_BUILD hapa chini ziwe sawa.
    ===================================================================== */
-const DUKA_BUILD = "2026-11-30b";
+const DUKA_BUILD = "2026-12-01a";
 let _dukaNewBuild = null, _dukaTouched = Date.now();
 ["pointerdown", "keydown", "touchstart", "input"].forEach((ev) => window.addEventListener(ev, () => { _dukaTouched = Date.now(); }, { passive: true, capture: true }));
 function dukaBusy() {

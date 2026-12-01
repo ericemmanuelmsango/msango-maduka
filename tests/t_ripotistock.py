@@ -3,7 +3,7 @@ import os, time
 from h import *
 
 M = time.strftime("%Y-%m-")                 # mwezi huu (ripoti ya mizigo inaanza tarehe 1 ya mwezi)
-D = M + "02"
+D = M + "01"   # tarehe 1 — isiwe siku ya baadaye (test ilishindwa tarehe 1 ya mwezi)
 DATA = {
     "products": [{"id": "p1", "name": "CHAIN KIT TVS", "price": 15000, "buyPrice": 10000},
                  {"id": "p2", "name": "BRAKE SHOE BAJAJ", "price": 9000, "buyPrice": 5000},

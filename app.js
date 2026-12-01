@@ -3075,7 +3075,7 @@ function salePickTiles(f) {
   const { list } = salePickItems(f);
   const inSale = {};
   f.rows.forEach((r) => { const k = r.itemName.trim().toLowerCase(); if (k) inSale[k] = (inSale[k] || 0) + (Number(r.qty) || 0); });
-  const shown = list.slice(0, 80);
+  const shown = list.slice(0, 400);
   return shown.length ? shown.map((i) => {
     const n = inSale[i.name.toLowerCase()] || 0;
     return `<button type="button" class="pick-tile${i.qty <= 0 ? " out" : ""}${n ? " on" : ""}" onclick="pickSaleItem('${i.id}')" ${i.qty <= 0 ? "disabled" : ""}>
