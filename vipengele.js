@@ -37,7 +37,7 @@ function renderSalesFolders() {
     <input id="sl-date" class="field" type="date" value="${esc(f.date)}" oninput="setSaleField('date',this.value)">
     <div class="pick-box">
       <input id="sp-q" class="field" type="search" autocomplete="off" placeholder="🔍 Search item… (tap a box to add it)" value="${esc((UI.salePick || {}).q || "")}" oninput="(UI.salePick || (UI.salePick = { q: '', cat: 'All' })).q = this.value; refreshSalePick()">
-      <div class="pick-chips">${["All", ...[...new Set(salePickItems(f).all.map((it) => it.category || "Other"))].sort()].map((c) => `<button type="button" class="chip-btn ${((UI.salePick || {}).cat || "All") === c ? "active" : ""}" onclick="setSalePickCat('${esc(c)}')">${esc(c)}</button>`).join("")}</div>
+      <div class="pick-chips">${["All", ...[...new Set(salePickItems(f).all.map((it) => it.category || "Other"))].sort()].map((c) => `<button type="button" class="chip-btn ${((UI.salePick || {}).cat || "All") === c ? "active" : ""}" onclick="setSalePickCat('${esc(c)}')">${c === "All" ? (fashionMode() ? "✨ Zote" : "All") : esc(catLabel(c))}</button>`).join("")}</div>
       <div class="pick-grid" id="sp-grid">${salePickTiles(f)}</div>
     </div>
     <div class="items-block" style="margin-top:10px">

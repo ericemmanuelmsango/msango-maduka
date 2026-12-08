@@ -158,12 +158,17 @@ const INDUSTRIES = {
   mgahawa:   { name: "Mgahawa & Bar", status: "ipo", theme: "kitenge", nav: ["Meza", "Oda", "Jikoni", "Menyu", "Ripoti"], kpi: [["Oda wazi", "8"], ["Mauzo leo", "940,000"], ["Meza zenye watu", "6/14"]], list: ["Meza 4 · Pilau x2", "Meza 7 · Chips kuku", "Take-away · Chai"], extra: ["Oda kwa meza", "Skrini ya jikoni na bar", "Menyu na bei", "Bili kugawanywa"] },
   famasia:   { name: "Famasia & Duka la dawa", status: "ipo", theme: "zumaridi", nav: ["Uza", "Dawa", "Zinaisha muda", "Vyeti", "Ripoti"], kpi: [["Mauzo leo", "680,000"], ["Zinaisha ≤ siku 90", "9"], ["Stock ndogo", "14"]], list: ["Amoxicillin 500mg", "Paracetamol", "ORS"], extra: ["Batch na tarehe ya kuisha (FEFO)", "Tahadhari ya dawa kuisha muda", "Dawa za cheti (prescription)"] },
   saluni:    { name: "Saluni, Spa & Urembo", status: "ipo", theme: "kifalme", nav: ["Miadi", "Kaunta", "Huduma", "Wateja", "Ripoti"], kpi: [["Miadi leo", "15"], ["Mapato leo", "420,000"], ["Kamisheni", "84,000"]], list: ["10:00 · Rasta · Neema", "11:30 · Manicure · Asha", "13:00 · Kunyoa · Juma"], extra: ["Kalenda ya miadi kwa kila mhudumu", "Kamisheni ya kila mhudumu", "Kumbukumbu za wateja"] },
+  mitindo:   { name: "Mitindo & Mavazi (Wadai)", status: "ipo", theme: "dhahabu", nav: ["Dashboard", "Debtors", "Products", "Dukani", "Sales"], kpi: [["Mauzo leo", "860,000"], ["Vipande", "1,240"], ["Madeni", "420,000"]], list: ["Jeans Slim · Wanaume", "Gauni la Harusi · Wanawake", "Raba Air · Viatu & Raba"], extra: ["Mfumo kamili wa Wadai (Debtors, Creditors, Dukani, Godown, Sales, Matumizi, Ripoti)", "Makundi ya mitindo: Wanaume, Wanawake, Viatu & Raba, Boys, Girls, Watoto, Accessories", "Muundo wa kifahari nyeusi na dhahabu"] },
   boutique:  { name: "Boutique & Mavazi", status: "ipo", theme: "waridi", nav: ["Uza", "Mavazi", "Wateja", "Marejesho", "Ripoti"], kpi: [["Mauzo leo", "760,000"], ["Vipande", "1,240"], ["Wateja wa kudumu", "86"]], list: ["Gauni · M · Nyekundu", "Suti · 42 · Nyeusi", "Viatu · 39 · Kahawia"], extra: ["Saizi na rangi kwa kila bidhaa", "Pointi za wateja", "Kubadilisha (exchange)"] },
   simu:      { name: "Simu & Electronics", status: "ipo", theme: "theluji", nav: ["Uza", "Bidhaa", "IMEI", "Matengenezo", "Ripoti"], kpi: [["Mauzo leo", "3,900,000"], ["Simu stock", "48"], ["Warranty hai", "131"]], list: ["Samsung A15 · IMEI 35…21", "Tecno Spark 20", "Earphones JBL"], extra: ["IMEI / serial kwa kila kipande", "Warranty na marejesho", "Matengenezo (repair tickets)"] },
   msambazaji:{ name: "Msambazaji / Wholesale", status: "ipo", theme: "bahari", nav: ["Oda", "Maduka", "Njia", "Ankara", "Ripoti"], kpi: [["Oda leo", "37"], ["Madeni ya maduka", "18,200,000"], ["Njia hai", "5"]], list: ["Duka la Mama Neema", "Kirumba Traders", "Igoma Shop"], extra: ["Mikopo kwa maduka", "Njia na wauzaji", "Ankara (invoice)"] },
 };
 /* biashara isiyo spea inatumia pakiti yake (pakiti.html) */
-function isPackShop(s) { s = s || SHOP; return !!(s && s.industry && s.industry !== "spea" && INDUSTRIES[s.industry]); }
+/* biashara zinazotumia mfumo wa Wadai (index.html) badala ya pakiti */
+const WADAI_INDUSTRIES = ["spea", "mitindo"];
+function isPackShop(s) { s = s || SHOP; return !!(s && s.industry && !WADAI_INDUSTRIES.includes(s.industry) && INDUSTRIES[s.industry]); }
+/* duka la mitindo (nguo, viatu, raba…) kwenye mfumo wa Wadai */
+function isFashionShop(s) { s = s || SHOP || PRE_BRAND; return !!(s && s.industry === "mitindo"); }
 function packRedirect() { if (isPackShop() && !/pakiti\.html/.test(location.pathname)) { location.replace("pakiti.html?duka=" + SHOP.code); return true; } return false; }
 
 /* ---------- 💎 VIPENGELE VYA ZIADA (premium / enterprise) — bei ni mapendekezo ---------- */
@@ -234,10 +239,12 @@ function dukaHref(page) { const code = (SHOP && SHOP.code) || URL_SHOP; return (
 let PRE_BRAND = null;  // brands/{URL_SHOP} — before login
 function loadPreBrand() {
   if (!URL_SHOP) return Promise.resolve(null);
-  return db.collection("brands").doc(URL_SHOP).get().then((d) => { PRE_BRAND = d.exists ? d.data() : null; if (PRE_BRAND && PRE_BRAND.industry && PRE_BRAND.industry !== "spea" && INDUSTRIES[PRE_BRAND.industry] && !/pakiti\.html/.test(location.pathname)) { location.replace("pakiti.html?duka=" + URL_SHOP); return PRE_BRAND; } applyBrand(PRE_BRAND); dukaRerender(); return PRE_BRAND; }).catch(() => null);
+  return db.collection("brands").doc(URL_SHOP).get().then((d) => { PRE_BRAND = d.exists ? d.data() : null; if (PRE_BRAND && PRE_BRAND.industry && !WADAI_INDUSTRIES.includes(PRE_BRAND.industry) && INDUSTRIES[PRE_BRAND.industry] && !/pakiti\.html/.test(location.pathname)) { location.replace("pakiti.html?duka=" + URL_SHOP); return PRE_BRAND; } applyBrand(PRE_BRAND); dukaRerender(); return PRE_BRAND; }).catch(() => null);
 }
 function applyBrand(b) {
   b = b || (SHOP && SHOP.brand) || null;
+  // duka la mitindo: nyeusi na dhahabu kama halijachagua muundo mwingine wa kifahari
+  if (isFashionShop(SHOP || b) && !(b && b.palette) && (!b || !b.theme || b.theme === "asili" || b.theme === "waridi")) b = { ...(b || {}), theme: "dhahabu" };
   const color = b && b.color;
   const pal = b && b.palette && paletteTheme(b.palette);
   if (pal) {
@@ -249,12 +256,31 @@ function applyBrand(b) {
   const premium = b && b.theme && b.theme !== "asili" && THEMES[b.theme];
   if (premium) applyTheme(b.theme, color);
   else if (b && b.theme === "asili") applyTheme("asili", color);
+  fashionCss(isFashionShop(SHOP || b) && premium ? THEMES[b.theme] : null);
   if (!premium && color && /^#[0-9a-f]{6}$/i.test(color)) {
     document.documentElement.style.setProperty("--navy", color);
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", color);
   }
   const name = (b && b.name) || (SHOP && SHOP.name);
   if (name && DUKA_HOOK.titleSuffix != null) document.title = name + DUKA_HOOK.titleSuffix;
+}
+/* 👗 Duka la mitindo: kadi, vitufe na tabo zote kwa rangi za muundo (dhahabu) — si bluu/kijani/zambarau za spea */
+function fashionCss(t) {
+  let st = document.getElementById("ms-fashion-css");
+  if (!t) { if (st) st.remove(); return; }
+  if (!st) { st = document.createElement("style"); st.id = "ms-fashion-css"; document.head.appendChild(st); }
+  const a = t.accent, a2 = t.accent2, sf = t.surface, ln = t.line, ink = t.dark ? "#111" : "#fff";
+  st.textContent = `
+  html .db,html[data-theme="dark"] .db{--dbp:${sf};--dbp2:${shade(sf, t.dark ? 8 : -6)};--dbl:${ln};--dbl2:${ln};--dbm:${t.muted};--dbi:${t.ink};--dba:${a};--dbacc:${a};--dbb1:${a2};--dbb2:${a}}
+  html .db-btn.pri,html[data-theme="dark"] .db-btn.pri{color:${ink}!important}
+  .db-kc{background:linear-gradient(135deg,${sf},${shade(sf, 14)})!important;border:1px solid ${ln}!important;box-shadow:none!important}
+  .db-kc .db-kl,.db-kc .db-ks{color:${t.muted}!important}.db-kc .db-kv{color:${a2}!important}
+  .db-kt{background:${a}!important;color:${ink}!important}
+  .db-btn.pri,.db-ed,.mode-btn.active,html[data-theme="dark"] .mode-btn.active,.chip-btn.active,html[data-theme="dark"] .chip-btn.active{background:${a}!important;border-color:${a}!important;color:${ink}!important}
+  .icon-btn[style*="1677ff"]{color:${a}!important}
+  .pk-price,.tc-qty{color:${a2}!important}
+  .pick-tile{border-color:${ln}!important}.pick-tile.on{border-color:${a}!important;box-shadow:0 0 0 2px ${a}55!important}
+  .history-toggle,.panel h3{letter-spacing:.02em}`;
 }
 /* Logo ya mteja: aliyoweka Kiwanda (brand.logo); bila hiyo, herufi za mwanzo za jina lake kwa rangi yake.
    Haionyeshi kamwe nembo ya E.E.MSANGO kwenye mfumo wa mteja. "" = hakuna duka (mfumo wa Eric mwenyewe). */
@@ -265,8 +291,9 @@ function dukaLogoHtml(size, src) {
   const logo = (b && (b.logo || "")) || "";
   if (/^data:image\/(png|jpeg|webp);base64,/.test(logo)) return `<img src="${logo}" alt="" style="${sz}object-fit:contain">`;
   const ini = name.replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "•";
-  const t = (b && b.palette && paletteTheme(b.palette)) || (b && b.theme && b.theme !== "asili" && THEMES[b.theme]);
-  const col = (t && t.side) || (b && /^#[0-9a-f]{6}$/i.test(b.color || "") ? b.color : "#0d6a5b");
+  const fashion = isFashionShop(src || SHOP || PRE_BRAND) && !(b && b.palette) && (!b || !b.theme || b.theme === "asili" || b.theme === "waridi");
+  const t = (b && b.palette && paletteTheme(b.palette)) || (fashion && THEMES.dhahabu) || (b && b.theme && b.theme !== "asili" && THEMES[b.theme]);
+  const col = (t && (fashion ? t.accent : t.side)) || (b && /^#[0-9a-f]{6}$/i.test(b.color || "") ? b.color : "#0d6a5b");
   return `<svg viewBox="0 0 100 100" style="${sz}" role="img" aria-label="${dukaEsc(name)}"><circle cx="50" cy="50" r="48" fill="${col}"/><text x="50" y="${ini.length > 1 ? 61 : 64}" font-family="Arial,Helvetica,sans-serif" font-size="${ini.length > 1 ? 34 : 44}" font-weight="700" fill="#fff" text-anchor="middle">${dukaEsc(ini)}</text></svg>`;
 }
 /* Picha ya logo → data URL ndogo (upande mrefu 256px). PNG inabaki na uwazi; ikiwa kubwa sana → JPEG juu ya nyeupe. */
@@ -604,7 +631,7 @@ function dukaLoginHeader() {
    tab haionekani, au hakuna mtu aliyegusa kwa dakika 2 na hakuna fomu/kikapu chenye kitu ndani.
    ⚠️ KILA UNAPOPELEKA (push) MABADILIKO: badilisha "build" kwenye version.json na DUKA_BUILD hapa chini ziwe sawa.
    ===================================================================== */
-const DUKA_BUILD = "2026-12-01a";
+const DUKA_BUILD = "2026-12-08a";
 let _dukaNewBuild = null, _dukaTouched = Date.now();
 ["pointerdown", "keydown", "touchstart", "input"].forEach((ev) => window.addEventListener(ev, () => { _dukaTouched = Date.now(); }, { passive: true, capture: true }));
 function dukaBusy() {

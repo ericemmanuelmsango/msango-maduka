@@ -17,7 +17,7 @@ if (CONFIG_IS_SET) {
   docRef = db.collection("wadai_na_wadaiwa").doc("data");
 }
 
-const APP_VERSION = "MM v7";
+const APP_VERSION = "MM v8";
 let STATE = { posSales: [], entries: [], products: [], stockItems: [], stockMovements: [], sales: [], deliveries: [], settings: { appPassword: null, reportsPassword: "eric1234" } };
 let STATE_LOADED = false;
 let AUTH_READY = false;
@@ -2866,7 +2866,7 @@ function renderDashboard() {
 
   return `<div class="db">
   <section class="db-hero">
-    <div><h1>Karibu${who ? ", " + esc(who) : ""}!</h1><p>Hiki ndicho kinachoendelea kwenye biashara yako ya spea leo.</p></div>
+    <div><h1>Karibu${who ? ", " + esc(who) : ""}!</h1><p>${fashionMode() ? "Hiki ndicho kinachoendelea kwenye duka lako la mitindo leo." : "Hiki ndicho kinachoendelea kwenye biashara yako ya spea leo."}</p></div>
     <div class="db-heror">
       <div class="db-date">${dbIc("cal", "db-ico-d")}<div><b>${dt.getUTCDate()} ${MON[dt.getUTCMonth()].slice(0, 3)} ${dt.getUTCFullYear()}</b><small>${DOWL[dt.getUTCDay()]}, ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}</small></div></div>
       <button class="db-btn pri" onclick="setPage('mainstore')">${dbIc("inbox", "db-ico-s")} Pokea mzigo</button>
@@ -2899,7 +2899,7 @@ function renderDashboard() {
     <div class="db-h"><h3>Bidhaa za karibuni</h3><button class="db-btn pri sm" onclick="setPage('products')">＋ Ongeza bidhaa</button></div>
     ${!recent.length ? `<div class="db-ok neutral">Bado hakuna bidhaa. Bonyeza ＋ Ongeza bidhaa.</div>` : `<div class="db-tw"><table class="db-t"><thead><tr><th>#</th><th>Picha</th><th>Jina la bidhaa</th><th>Kundi</th><th class="r">Stock</th><th class="r">Bei (TSh)</th><th>Hali</th><th></th></tr></thead><tbody>
       ${recent.map((pr, i) => { const k = pr.name.toLowerCase(), it = itemByName[k], q = qtyByName[k] || 0, st = !it ? ["mute", "Haipo stock"] : q <= 0 ? ["bad", "Imeisha"] : isLowStock(it) ? ["warn", "Inakaribia kuisha"] : ["good", "Ipo"];
-        return `<tr><td class="m">${i + 1}</td><td>${photoBox(pr.name, "ph-box db-ph")}</td><td><b>${esc(pr.name)}</b></td><td class="m">${esc((it && it.category) || "—")}</td><td class="r">${it ? q : "—"}</td><td class="r">${_NF0.format(Math.round(pr.price || 0))}</td><td><span class="db-tag ${st[0]}">${st[1]}</span></td>
+        return `<tr><td class="m">${i + 1}</td><td>${photoBox(pr.name, "ph-box db-ph")}</td><td><b>${esc(pr.name)}</b></td><td class="m">${esc((it && catLabel(it.category)) || "—")}</td><td class="r">${it ? q : "—"}</td><td class="r">${_NF0.format(Math.round(pr.price || 0))}</td><td><span class="db-tag ${st[0]}">${st[1]}</span></td>
           <td><button class="db-ed" aria-label="Badilisha ${esc(pr.name)}" onclick="UI.productSearch='${nameJs(pr.name)}';setPage('products')">${dbIc("edit", "db-ico-s")}</button></td></tr>`; }).join("")}
     </tbody></table></div>`}
   </section>
@@ -3080,7 +3080,7 @@ function salePickTiles(f) {
     const n = inSale[i.name.toLowerCase()] || 0;
     return `<button type="button" class="pick-tile${i.qty <= 0 ? " out" : ""}${n ? " on" : ""}" onclick="pickSaleItem('${i.id}')" ${i.qty <= 0 ? "disabled" : ""}>
       ${n ? `<span class="pk-n">🛒 ${n}</span>` : ""}
-      ${photoOf(i.name) ? `<span class="pk-ph"><img src="${photoSrc(i.name)}" alt="" loading="lazy"></span>` : ""}<span class="pk-name">${esc(i.name)}</span><span class="pk-cat">${esc(i.cat)}</span>
+      ${photoOf(i.name) ? `<span class="pk-ph"><img src="${photoSrc(i.name)}" alt="" loading="lazy"></span>` : ""}<span class="pk-name">${esc(i.name)}</span><span class="pk-cat">${esc(catLabel(i.cat))}</span>
       <span class="pk-price">${i.price ? fmt(i.price) : "No price"}</span>
       <span class="pk-qty${i.qty > 0 && i.qty <= i.low ? " low" : ""}">${i.qty <= 0 ? "Out of stock" : (i.qty <= i.low ? "⚠️ " : "") + i.qty + " in stock"}</span></button>`;
   }).join("") + (list.length > shown.length ? `<div class="pick-more">Showing ${shown.length} of ${list.length} — type to search</div>` : "")
@@ -3137,7 +3137,7 @@ function renderSalesPage() {
     <input id="sl-date" class="field" type="date" value="${esc(f.date)}" oninput="setSaleField('date',this.value)">
     <div class="pick-box">
       <input id="sp-q" class="field" type="search" autocomplete="off" placeholder="🔍 Search item… (tap a box to add it)" value="${esc((UI.salePick || {}).q || "")}" oninput="(UI.salePick || (UI.salePick = { q: '', cat: 'All' })).q = this.value; refreshSalePick()">
-      <div class="pick-chips">${["All", ...[...new Set(salePickItems(f).all.map((it) => it.category || "Other"))].sort()].map((c) => `<button type="button" class="chip-btn ${((UI.salePick || {}).cat || "All") === c ? "active" : ""}" onclick="setSalePickCat('${esc(c)}')">${esc(c)}</button>`).join("")}</div>
+      <div class="pick-chips">${["All", ...[...new Set(salePickItems(f).all.map((it) => it.category || "Other"))].sort()].map((c) => `<button type="button" class="chip-btn ${((UI.salePick || {}).cat || "All") === c ? "active" : ""}" onclick="setSalePickCat('${esc(c)}')">${c === "All" ? (fashionMode() ? "✨ Zote" : "All") : esc(catLabel(c))}</button>`).join("")}</div>
       <div class="pick-grid" id="sp-grid">${salePickTiles(f)}</div>
     </div>
     <div class="items-block" style="margin-top:10px">
@@ -3747,11 +3747,50 @@ function printReport() {
 }
 
 /* ---------- SETTINGS ---------- */
+/* ---------- 👗 HAMISHA KUTOKA BOUTIQUE (pakiti) → mfumo wa Wadai wa mitindo ----------
+   Mitindo yote ya pakiti ya Boutique (hati "style_…") inakuwa Products + stock ya Dukani (jumla ya
+   vipande vya saizi/rangi zote). Inaweza kurudiwa bila kuongeza mara mbili (id za kudumu). */
+function boutiqueStyles() { return Object.values(_DOCS).filter((d) => d && d.t === "style" && d.name); }
+const BT_CAT_MAP = { magauni: "Wanawake", sketi: "Wanawake", vitenge: "Wanawake", mashati: "Wanaume", suti: "Wanaume", suruali: "Wanaume", viatu: "Viatu & Raba", mikoba: "Accessories", watoto: "Watoto Wachanga" };
+function importFromBoutique() {
+  const list = boutiqueStyles(); if (!list.length) return;
+  if (!confirm(`Hamisha mitindo ${list.length} kutoka mfumo wa Boutique?\n\n• Kila mtindo unakuwa bidhaa (Products) yenye bei na gharama yake\n• Vipande vyake vyote vinaingia stock ya Dukani\n• Ukirudia, hakuna kinachoongezwa mara mbili`)) return;
+  let np = 0, ni = 0, nm = 0, pcs = 0;
+  const moveIds = new Set(STATE.stockMovements.map((m) => m.id)), date = todayStr();
+  list.forEach((st) => {
+    const name = String(st.name).trim().replace(/\s+/g, " ");
+    const price = Number(st.price) || 0, cost = Number(st.cost) || 0;
+    const qty = Object.values(st.v || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+    const guessed = guessFashionCategory(name + " " + (st.cat || ""));
+    const cat = guessed !== "Mengineyo" ? guessed : (BT_CAT_MAP[String(st.cat || "").trim().toLowerCase()] || "Mengineyo");
+    if (!productByName(name)) { STATE.products.push({ id: "btp_" + st.id, name, price, ...(cost ? { buyPrice: cost } : {}) }); np++; invalidateLookups(); }
+    let it = STATE.stockItems.find((x) => (x.store || "dukani") === "dukani" && x.name.trim().toLowerCase() === name.toLowerCase());
+    if (!it) { it = { id: "bt_" + st.id, name, category: cat, lowStockLimit: null, store: "dukani", ...(cost ? { buyPrice: cost } : {}) }; STATE.stockItems.push(it); ni++; invalidateLookups(); }
+    const mid = "btm_" + st.id;
+    if (qty > 0 && !moveIds.has(mid)) { STATE.stockMovements.push({ id: mid, itemId: it.id, type: "in", qty, supplier: "Kutoka Boutique", date, price: cost || null }); nm++; pcs += qty; }
+  });
+  invalidateStock();
+  saveFieldsTogether(["products", "stockItems", "stockMovements"]);
+  UI.btImportMsg = `✅ Imekamilika: bidhaa mpya ${np} · stock mpya ${ni} · vipande ${pcs.toLocaleString("en-US")} vimeingia Dukani.`;
+  rerender();
+}
+function boutiqueImportPanel() {
+  if (!fashionMode()) return "";
+  const list = boutiqueStyles();
+  const done = list.filter((st) => STATE.stockMovements.some((m) => m.id === "btm_" + st.id) || STATE.stockItems.some((x) => x.id === "bt_" + st.id)).length;
+  return `<div class="panel settings-panel">
+    <h3>👗 Duka la Mitindo</h3>
+    <p style="font-size:12.5px;margin:0 0 8px">Makundi: ${FASHION_CATEGORIES.map((c) => catLabel(c)).join(" · ")}. Bidhaa mpya zinapangwa kwenye kundi lake zenyewe kwa jina (mf. "Raba Nike" → 👟 Viatu & Raba, "Gauni" → 👗 Wanawake).</p>
+    ${list.length ? `<p style="font-size:12.5px;margin:0 0 8px">Mfumo wa zamani (Boutique) una mitindo <b>${list.length}</b>${done ? ` · tayari zimehamishwa <b>${done}</b>` : ""}.</p>
+      <button class="btn btn-primary" onclick="importFromBoutique()">📥 Hamisha bidhaa na stock kutoka Boutique</button>` : `<p style="font-size:12px;color:#6b7280;margin:0">Hakuna data ya mfumo wa zamani wa Boutique.</p>`}
+    ${UI.btImportMsg ? `<p class="settings-msg ok">${esc(UI.btImportMsg)}</p>` : ""}
+  </div>`;
+}
 function renderSettings() {
   const notifStatus = ("Notification" in window) ? Notification.permission : "unsupported";
   const s = UI.sync;
   const active = STATE.entries.filter((e) => !e.archived);
-  return `
+  return `${boutiqueImportPanel()}
   <div class="panel settings-panel">
     <h3>☁️ Sync Check (compare phone & computer)</h3>
     <p style="font-size:12px;color:#6b7280">Open this page on BOTH devices. Every line below must be the same. If not, read the tip at the bottom.</p>
@@ -4346,7 +4385,26 @@ function deleteCharge(entryId, chargeId) {
 
 /* ---------- MAIN STORE ---------- */
 const STOCK_CATEGORIES = ["Sinoray", "Kinglion", "Sino", "Bicycle", "Normal", "Sali Limited", "Other"];
+/* 👗 MITINDO — duka la nguo/viatu (aina ya biashara "mitindo" kwenye Kiwanda) */
+const FASHION_CATEGORIES = ["Wanaume", "Wanawake", "Viatu & Raba", "Boys", "Girls", "Watoto Wachanga", "Accessories", "Mengineyo"];
+const FASHION_ICONS = { "Wanaume": "👔", "Wanawake": "👗", "Viatu & Raba": "👟", "Boys": "👦", "Girls": "👧", "Watoto Wachanga": "🍼", "Accessories": "👜", "Mengineyo": "🏷️" };
+function fashionMode() { return typeof isFashionShop === "function" && isFashionShop(); }
+function stockCats() { return fashionMode() ? FASHION_CATEGORIES : STOCK_CATEGORIES; }
+function catLabel(c) { return fashionMode() && FASHION_ICONS[c] ? FASHION_ICONS[c] + " " + c : c; }
+function guessFashionCategory(name) {
+  const n = " " + String(name || "").toLowerCase() + " ";
+  const has = (re) => re.test(n);
+  if (has(/\b(baby|bebi|mtoto mchanga|wachanga|newborn|0-?\d+ ?m)\b/)) return "Watoto Wachanga";
+  if (has(/\b(boys?|kijana|vijana wa kiume|wavulana|mvulana)\b/)) return "Boys";
+  if (has(/\b(girls?|wasichana|msichana)\b/)) return "Girls";
+  if (has(/\b(raba|sneakers?|viatu|kiatu|shoes?|sandals?|sendo|boots?|heels?|high ?heels|loafers?|slippers?|yeboyebo|crocs|moccasins?|open shoe|official shoe)\b/)) return "Viatu & Raba";
+  if (has(/\b(mkanda|belt|kofia|cap|hat|mkoba|bag|handbag|pochi|wallet|saa|watch|miwani|glasses|soksi|socks|cheni|chain|hereni|earrings?|bangili|bracelet|tie|tai|scarf|skafu|perfume|marashi|hijab)\b/)) return "Accessories";
+  if (has(/\b(ladies|lady|women|wanawake|kike|dress|gauni|skirt|sketi|blouse|blauzi|kitenge|leggings?|bra|sidiria|abaya|dera|khanga|kanga|kimono|crop ?top|jumpsuit|bodycon|lingerie)\b/)) return "Wanawake";
+  if (has(/\b(men|mens|wanaume|kiume|shati|shirt|suti|suit|blazer|kaptula|shorts?|jeans|trouser|suruali|t-?shirt|polo|kanzu|kaunda|boxer|vest|singlet|hoodie|sweater|jacket|koti|track ?suit)\b/)) return "Wanaume";
+  return "Mengineyo";
+}
 function guessCategory(name) {
+  if (fashionMode()) return guessFashionCategory(name);
   const n = name.toLowerCase();
   if (n.includes("sinoray")) return "Sinoray";
   if (n.includes("kinglion") || n.includes("king")) return "Kinglion";
@@ -4540,7 +4598,8 @@ function renderStockByCategory(store) {
   const items = storeItems(store).filter((it) => !search || it.name.toLowerCase().includes(search));
   const groups = {};
   items.forEach((it) => { (groups[it.category] = groups[it.category] || []).push(it); });
-  const cats = Object.keys(groups).sort();
+  const order = stockCats(), rank = (c) => { const i = order.indexOf(c); return i < 0 ? 99 : i; };
+  const cats = Object.keys(groups).sort((a, b) => (fashionMode() ? rank(a) - rank(b) : 0) || a.localeCompare(b));
   if (cats.length === 0) return `<p class="empty-note">No items match "${esc(UI.stockSearch)}".</p>`;
   const forceOpen = !!search;
   const openKey = "openStockCategories" + store;
@@ -4551,7 +4610,7 @@ function renderStockByCategory(store) {
     return `
     <div style="border:1px solid var(--line);border-radius:8px;margin-bottom:8px;overflow:hidden">
       <button class="history-toggle" style="width:100%;justify-content:space-between;padding:10px 12px;margin:0" onclick="UI.${openKey}['${cat}']=!UI.${openKey}['${cat}'];rerender();">
-        <span>📁 ${esc(cat)} (${list.length})</span>
+        <span>📁 ${esc(catLabel(cat))} (${list.length})</span>
         <span>${isOpen ? "▲" : "▼"}</span>
       </button>
       ${isOpen ? `
@@ -4564,11 +4623,11 @@ function renderStockByCategory(store) {
               <div class="tc-row">
                 ${UI.editingCategoryId === it.id ? `
                   <select id="cat-${it.id}" class="field field-sm" style="width:auto;display:inline-block">
-                    ${STOCK_CATEGORIES.map((c) => `<option value="${c}" ${it.category === c ? "selected" : ""}>${c}</option>`).join("")}
+                    ${stockCats().map((c) => `<option value="${c}" ${it.category === c ? "selected" : ""}>${catLabel(c)}</option>`).join("")}
                   </select>
                   <button class="btn btn-sm btn-primary" onclick="saveCategory('${it.id}')">Save</button>
                 ` : `
-                  <span class="badge pending">${esc(it.category)}</span> <button class="icon-btn" style="color:#1677ff" onclick="UI.editingCategoryId='${it.id}';rerender();">✏️</button>
+                  <span class="badge pending">${esc(catLabel(it.category))}</span> <button class="icon-btn" style="color:#1677ff" onclick="UI.editingCategoryId='${it.id}';rerender();">✏️</button>
                 `}
               </div>
               <div class="tc-qty" style="${isZeroStock(it) ? "color:#dc2636" : isLowStock(it) ? "color:#b8862f" : ""}">${qtyOf(it.id)} <small>in stock</small>
@@ -4720,7 +4779,7 @@ function deliveryRowHint(f, r) {
   const cat = r.category || guessCategory(r.name);
   return `🆕 New item · Category:
     <select class="field field-sm" style="width:auto;display:inline-block;padding:2px 6px;height:auto" onchange="setDeliveryRow('${r.id}','category',this.value)">
-      ${STOCK_CATEGORIES.map((c) => `<option value="${c}" ${cat === c ? "selected" : ""}>${c}</option>`).join("")}
+      ${stockCats().map((c) => `<option value="${c}" ${cat === c ? "selected" : ""}>${catLabel(c)}</option>`).join("")}
     </select>`;
 }
 function renderReceiveForm() {
