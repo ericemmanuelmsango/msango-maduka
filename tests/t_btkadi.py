@@ -51,5 +51,8 @@ with sync_playwright() as pw:
     shot(p, "bt_wateja"); print("errs", p.errs); assert not p.errs
     p.goto(link); p.wait_for_timeout(1200)
     t = p.inner_text("#app"); print(t[:200]); assert "Neema" in t and code in t and "2/5" in t
+    href = p.get_attribute(".btn-w", "href"); import urllib.parse as U; share = U.unquote(href); print(share)
+    inv = share.split("👉 ")[1].split("\n")[0]; assert "ref=" + code in inv
+    p.goto(inv); p.wait_for_timeout(1000); t = p.inner_text("#app"); assert "Umealikwa na rafiki" in t and code in t, t[:300]
     p.browser_.close()
 print("BT KADI OK")

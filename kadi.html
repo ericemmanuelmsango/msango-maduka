@@ -61,8 +61,11 @@ var Q = new URLSearchParams(location.search), CODE = (Q.get("duka") || "").repla
 var app = document.getElementById("app");
 // data iliyobebwa ndani ya link (d=…) — inatumika kama hati ya cloud haipatikani
 var D = (function () { try { var b = (Q.get("d") || "").replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "="; return b ? JSON.parse(decodeURIComponent(escape(atob(b)))) : null; } catch (e) { return null; } })();
-function fromD(d) { return { name: d.n, stamps: d.s, goal: d.g, rewards: d.w, pct: d.p, refPct: d.rp, min: d.m, ref: d.r, tail: d.t, visits: d.v, shopName: d.sn }; }
-function infoD(d) { return { shopName: d.sn, phone: d.ph, goal: d.g, pct: d.p, refPct: d.rp, min: d.m, location: d.l }; }
+// link ya mwaliko inabeba taarifa za duka tu — si jina wala stempu za aliyealika
+function packShop(d) { try { var o = { sn: d.sn, ph: d.ph, g: d.g, p: d.p, rp: d.rp, m: d.m, l: d.l, w: d.w }; return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); } catch (e) { return ""; } }
+var REF = (Q.get("ref") || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12);
+function fromD(d) { return { w: d.w, name: d.n, stamps: d.s, goal: d.g, rewards: d.w, pct: d.p, refPct: d.rp, min: d.m, ref: d.r, tail: d.t, visits: d.v, shopName: d.sn }; }
+function infoD(d) { return { w: d.w, shopName: d.sn, phone: d.ph, goal: d.g, pct: d.p, refPct: d.rp, min: d.m, location: d.l }; }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function tsh(n) { return "TSh " + Number(n || 0).toLocaleString("en-US"); }
 function brand(info) { return '<div class="brand"><h1>' + esc(info.shopName || "Duka") + '</h1><p>Kadi ya Uaminifu</p></div>'; }
@@ -73,7 +76,10 @@ function showCard(c, info) {
   var goal = c.goal || 5, n = Math.min(c.stamps || 0, goal), s = "";
   for (var i = 0; i < goal; i++) s += '<div class="st ' + (i < n ? "on" : "") + (i === goal - 1 ? " gift" : "") + '" style="animation-delay:' + (i * 0.08) + 's">' + (i < n ? "★" : i === goal - 1 ? "🎁" : "") + '</div>';
   var left = goal - n;
-  var share = "Nimekuletea zawadi 🎁 Tumia code yangu *" + c.ref + "* ukinunua " + (c.shopName || "") + " upate punguzo la " + (c.refPct || 5) + "% 🖤✨" + (info && info.location ? "\n📍 " + info.location : "");
+  // link ya rafiki: code inajijaza yenyewe akiifungua
+  var site = c.w || (info && info.w) || "", base = location.href.split("?")[0];
+  var inv = site ? site + (site.indexOf("?") < 0 ? "?" : "&") + "ref=" + encodeURIComponent(c.ref) : base + "?duka=" + CODE + "&ref=" + encodeURIComponent(c.ref) + (D ? "&d=" + packShop(D) : "");
+  var share = "Nimekuletea zawadi 🎁 Jiunge na kadi ya " + (c.shopName || "duka") + " kwa code yangu *" + c.ref + "* upate punguzo la " + (c.refPct || 5) + "% kwenye manunuzi yako ya kwanza 🖤✨\n👉 " + inv + (info && info.location ? "\n📍 " + info.location : "");
   app.innerHTML = brand(c) +
     '<div class="card"><div class="row"><div><div class="hi">Karibu tena,</div><div class="name">' + esc(c.name) + '</div></div><div class="tag">••• ' + esc(c.tail || "") + '</div></div>' +
     '<div class="stamps">' + s + '</div>' +
@@ -92,12 +98,13 @@ function showJoin(info) {
   app.innerHTML = brand(info) +
     '<div class="card"><div class="hi">Jiunge bure 🖤</div><div class="name" style="font-size:21px">Nunua, kusanya stempu, pata zawadi</div>' +
     '<ul class="rules"><li>🛍️ Kila manunuzi ya <b>' + tsh(info.min || 20000) + '+</b> = stempu 1</li><li>🎁 Stempu <b>' + goal + '</b> = punguzo la <b>' + (info.pct || 10) + '%</b></li><li>🤝 Mlete rafiki: yeye <b>' + (info.refPct || 5) + '%</b>, wewe stempu 1 ya ziada</li></ul></div>' +
+    (REF ? '<div class="box" style="border-color:rgba(233,163,183,.6)"><h3>🤝 Umealikwa na rafiki</h3><p>Code <b>' + esc(REF) + '</b> imewekwa — utapata punguzo la ' + (info.refPct || 5) + '% kwenye manunuzi yako ya kwanza.</p></div>' : "") +
     '<div class="box"><h3>✍️ Jina lako</h3><input id="nm" placeholder="mf. Neema John" autocomplete="name">' +
     (info.phone ? '<button class="btn btn-w" onclick="join()">📲 Jiunge kupitia WhatsApp</button>' : '<p style="margin-top:10px">Mwambie muuzaji namba yako ya simu ukinunua — kadi yako itatumwa WhatsApp.</p>') +
     '<p style="margin-top:10px;font-size:12.5px;color:var(--mute)">Ukinunua, mpe muuzaji namba yako ya simu. Kadi yako itakuja WhatsApp.</p></div>';
   window.join = function () {
     var nm = (document.getElementById("nm").value || "").trim();
-    var msg = "Habari " + (info.shopName || "") + "! 👋 Nataka kujiunga na Kadi ya Uaminifu." + (nm ? "\nJina: " + nm : "");
+    var msg = "Habari " + (info.shopName || "") + "! 👋 Nataka kujiunga na Kadi ya Uaminifu." + (nm ? "\nJina: " + nm : "") + (REF ? "\nCode ya rafiki: " + REF : "");
     location.href = "https://wa.me/" + info.phone + "?text=" + encodeURIComponent(msg);
   };
 }

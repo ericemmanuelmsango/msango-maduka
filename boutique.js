@@ -31,7 +31,8 @@
   const kdShopPhone = () => kdNum(S("phone", "")) || kdNum(SHOP && SHOP.phone) || "";
   const kdBase = () => location.origin + location.pathname.replace(/[^/]*$/, "");
   const kdPack = (o) => { try { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); } catch (e) { return ""; } };
-  const kdShop = () => ({ sn: (SHOP && SHOP.name) || "", ph: kdShopPhone(), g: KD.GOAL, p: KD.PCT, rp: KD.REF_PCT, m: KD.MIN, l: (SHOP && SHOP.location) || S("address", "") });
+  const kdSite = () => String(S("site", "") || "").trim() || (/dockxs/i.test((SHOP && SHOP.name) || "") ? kdBase() + "eadockxs/" : "");
+  const kdShop = () => ({ w: kdSite(), sn: (SHOP && SHOP.name) || "", ph: kdShopPhone(), g: KD.GOAL, p: KD.PCT, rp: KD.REF_PCT, m: KD.MIN, l: (SHOP && SHOP.location) || S("address", "") });
   const kdJoinLink = () => kdBase() + "kadi.html?duka=" + SHOP.code + "&d=" + kdPack(kdShop());
   function kdCardLink(c) { const k = kdState(c); return kdBase() + "kadi.html?duka=" + SHOP.code + "&d=" + kdPack({ ...kdShop(), n: String(c.name || "").trim().split(/\s+/)[0] || "Mteja", s: k.prog, w: k.avail, r: kdRef(c), t: kdNum(c.phone).slice(-3), v: Number(c.visits) || 0, u: today() }); }
   const kdWa = (phone, text) => window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(text), "_blank");
@@ -228,7 +229,7 @@
       <p class="mu sm" style="margin:0">Kanuni: kila ${tzs(ptsRate())} = pointi 1 · pointi 1 = ${tzs(ptsVal())} (badilisha kwenye Mipangilio).</p>
       ${bd.length ? `<div class="card flat">🎂 Leo ni siku ya kuzaliwa ya ${bd.map((c) => `<b>${esc(c.name)}</b> ${c.phone ? `<a class="btn s" target="_blank" href="https://wa.me/${String(c.phone).replace(/\D/g, "").replace(/^0/, "255")}?text=${encodeURIComponent("Heri ya siku ya kuzaliwa " + c.name + "! 🎉 " + SHOP.name + " inakupa zawadi ya punguzo ukitutembelea wiki hii.")}">📲</a>` : ""}`).join(", ")}</div>` : ""}
       <div class="row between">${searchBox("Tafuta mteja…")}<button class="btn p s" onclick="PK.pack.custForm()">＋ Mteja</button></div>
-      ${C.length ? `<div class="tw"><table class="t"><thead><tr><th>Mteja</th><th>Simu</th><th>Stempu</th><th class="r">Pointi</th><th class="r">Salio</th><th class="r">Ametumia</th><th>Mwisho</th></tr></thead><tbody>${C.map((c) => `<tr class="click" onclick="PK.pack.custForm('${c.id}')"><td><b>${esc(c.name)}</b>${(c.spent || 0) >= 500000 ? ' <span class="pill ac">💎 VIP</span>' : ""}<br><small class="mu">${esc(c.sizes || "")}</small></td><td>${esc(c.phone || "")}</td><td>${kdDots(kdState(c).prog)}${kdState(c).avail ? ' <span class="pill ac">🎁</span>' : ""}</td><td class="r num">${n0(c.points || 0)}</td><td class="r num">${n0(c.credit || 0)}</td><td class="r num">${n0(c.spent || 0)}</td><td>${fdate(c.last)}</td></tr>`).join("")}</tbody></table></div>` : empty("Sajili wateja ili wapate pointi kila wanaponunua.")}`;
+      ${C.length ? `<div class="tw"><table class="t"><thead><tr><th>Mteja</th><th>Simu</th><th>Stempu</th><th>Code</th><th class="r">Pointi</th><th class="r">Salio</th><th class="r">Ametumia</th><th>Mwisho</th></tr></thead><tbody>${C.map((c) => `<tr class="click" onclick="PK.pack.custForm('${c.id}')"><td><b>${esc(c.name)}</b>${(c.spent || 0) >= 500000 ? ' <span class="pill ac">💎 VIP</span>' : ""}<br><small class="mu">${esc(c.sizes || "")}</small></td><td>${esc(c.phone || "")}</td><td>${kdDots(kdState(c).prog)}${kdState(c).avail ? ' <span class="pill ac">🎁</span>' : ""}</td><td class="sm"><b>${kdRef(c)}</b></td><td class="r num">${n0(c.points || 0)}</td><td class="r num">${n0(c.credit || 0)}</td><td class="r num">${n0(c.spent || 0)}</td><td>${fdate(c.last)}</td></tr>`).join("")}</tbody></table></div>` : empty("Sajili wateja ili wapate pointi kila wanaponunua.")}`;
   }
 
   /* ---------- MAREJESHO / KUBADILISHA ---------- */
@@ -282,7 +283,7 @@
       { id: "marejesho", label: "Marejesho", icon: "🔁", roles: ["meneja", "muuzaji"], render: pageMarejesho },
       { id: "ripoti", label: "Ripoti", icon: "📊", roles: ["meneja"], render: pageRipoti },
     ],
-    settings: [{ key: "ptsPer", label: "Pointi 1 kwa kila (TSh)", type: "number", def: 1000 }, { key: "ptsVal", label: "Thamani ya pointi 1 (TSh)", type: "number", def: 10 }, { key: "retDays", label: "Siku za kurudisha bidhaa", type: "number", def: 7 }],
+    settings: [{ key: "ptsPer", label: "Pointi 1 kwa kila (TSh)", type: "number", def: 1000 }, { key: "ptsVal", label: "Thamani ya pointi 1 (TSh)", type: "number", def: 10 }, { key: "retDays", label: "Siku za kurudisha bidhaa", type: "number", def: 7 }, { key: "site", label: "Website ya duka (kwa code za rafiki, mf. https://…/eadockxs/)", type: "text", def: "" }],
     onScan: (code) => { const s = styles().find((x) => x.code && x.code === code); if (!s) return toast("SKU haijasajiliwa"); if (PK.page !== "uza") go("uza"); pick(s.id); },
     pick, addV: (id, z, c) => addLine(get(id), z, c), qty, pay, custForm, custSave, kdSendCard, kdWinBack, kdPoster, kdCopy, kdUse, kdJoinLink, kdRef, kdState, kdCardLink, styleForm, styleSave, stockForm, stockSave, findSale, doReturn,
   });
