@@ -3,52 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>EA DOCKXS — Vaa kwa Fahari · Nguo za kike na kiume, Arusha</title>
+<title>EA DOCKXS — Vaa kwa Fahari · Mitindo ya kike na kiume, Arusha</title>
 <meta name="description" content="EA DOCKXS, Barabara ya TANESCO Arusha: magauni, seti, mashati, suruali na raba mpya kila wiki. Agiza WhatsApp na upate kadi ya uaminifu — stempu 5 = punguzo 10%.">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="EA DOCKXS — Vaa kwa Fahari">
 <meta property="og:description" content="Mitindo mipya kila wiki, Barabara ya TANESCO, Arusha. Agiza WhatsApp.">
 <meta property="og:image" content="img/gauni-halter.jpg">
+<link rel="icon" href="../icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;700&family=Fraunces:ital,opsz,wght@1,9..144,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="top"><div class="wrap">
   <a class="logo" href="#">EA DOCKXS</a>
-  <nav class="nav" aria-label="Sehemu"><a href="#rafu">Mzigo mpya</a><a href="#kadi">Kadi ya uaminifu</a><a href="#duka">Tutembelee</a></nav>
+  <nav class="nav" aria-label="Sehemu"><a href="#wiki">Mitindo ya wiki</a><a href="#rafu">Rafu</a><a href="#kadi">Kadi ya uaminifu</a><a href="#duka">Tutembelee</a></nav>
   <a class="wa" data-wa="Habari EA DOCKXS! 👋 Nataka kuona mzigo mpya." href="#">WhatsApp</a>
 </div></header>
 
 <main>
 <section class="hero">
+  <video class="hero-bg" src="img/duka-loop.mp4" poster="img/duka-loop.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
   <div class="wrap">
-    <div>
+    <div class="hero-copy">
+      <p class="where">Barabara ya TANESCO, Arusha</p>
       <h1 class="sign"><span>Vaa kwa</span><span>Fahari</span></h1>
-      <p class="lead">Magauni, seti, mashati, suruali na raba zinazoingia kila wiki. Kwa wanawake na wanaume, Barabara ya TANESCO, Arusha.</p>
+      <p class="lead">Magauni, seti, mashati, suruali na raba zinazoingia kila wiki, kwa wanawake na wanaume. Chagua hapa, agiza WhatsApp, chukua dukani.</p>
       <p class="voice">Hutajutia kuwa na sisi. Wacha tukushughulikie u-trend.</p>
       <div class="cta">
-        <a class="wa" href="#rafu">Ona mzigo mpya</a>
-        <a class="wa ghost" href="#kadi">Pata kadi ya uaminifu</a>
+        <a class="wa big" href="#wiki">Ona mitindo ya wiki</a>
+        <a class="wa ghost big" href="#kadi">Pata kadi ya uaminifu</a>
       </div>
     </div>
-    <figure>
-      <img src="img/gauni-halter.jpg" alt="Gauni la halter jeusi lenye kitambaa cheupe shingoni, kwenye mannequin ya dhahabu ndani ya duka" fetchpriority="high">
-      <figcaption>Gauni la halter, jeusi na jeupe. Liko dukani sasa.</figcaption>
-    </figure>
+    <div class="stack" aria-label="Mitindo iliyopo dukani">
+      <button class="s1" data-open="gauni-halter"><img src="img/gauni-halter.jpg" alt="Gauni la halter jeusi na jeupe kwenye mannequin ya dhahabu" fetchpriority="high"></button>
+      <button class="s2" data-open="seti-maua"><img src="img/seti-maua.jpg" alt="Seti ya maua ya pinki, crop na sketi midi"></button>
+      <button class="s3" data-open="raba-nyeupe"><img src="img/raba-nyeupe.jpg" alt="Raba chunky nyeupe"></button>
+    </div>
   </div>
 </section>
 
-<div class="ticker"><div class="wrap">
-  <span><b>Mzigo mpya</b> kila wiki</span>
-  <span>Agiza kwa <b>WhatsApp</b>, chukua dukani</span>
-  <span>Stempu 5 = <b>punguzo 10%</b></span>
+<div class="marquee" aria-hidden="true"><div class="mq-track">
+  <span>Magauni ✦ Seti ✦ Mashati ✦ Suruali ✦ Raba ✦ Kaftani ✦ Denim ✦ Blauzi ✦ Mzigo mpya kila wiki ✦ </span>
+  <span>Magauni ✦ Seti ✦ Mashati ✦ Suruali ✦ Raba ✦ Kaftani ✦ Denim ✦ Blauzi ✦ Mzigo mpya kila wiki ✦ </span>
 </div></div>
+
+<section class="week" id="wiki">
+  <div class="wrap">
+    <div class="week-head">
+      <h2>Mitindo ya wiki</h2>
+      <p>Seti ndizo zinazotoka zaidi wiki hii. Bonyeza picha uone kwa ukubwa na uchague saizi yako.</p>
+    </div>
+    <div class="bento">
+      <button class="b-tall" data-open="seti-machungwa"><img src="img/seti-machungwa.jpg" alt="Seti ya machungwa yenye mkanda" loading="lazy"><span class="tag">Seti ya mkanda, machungwa</span></button>
+      <button class="b-wide" data-open="seti-kijani"><img src="img/seti-kijani.jpg" alt="Seti ya shati na suruali ya kijani" loading="lazy"><span class="tag">Seti ya kijani, kwa wanaume</span></button>
+      <button data-open="seti-krimu"><img src="img/seti-krimu.jpg" alt="Seti ya knit ya krimu" loading="lazy"><span class="tag">Knit ya krimu</span></button>
+      <button class="mid" data-open="gauni-caramel"><img src="img/gauni-caramel.jpg" alt="Gauni la bodycon la caramel" loading="lazy"><span class="tag">Bodycon caramel</span></button>
+      <button class="b-wide2" data-open="seti-mistari"><img src="img/seti-mistari.jpg" alt="Seti ya mistari ya machungwa" loading="lazy"><span class="tag">Seti ya mistari</span></button>
+      <button data-open="kaftani-bluu"><img src="img/kaftani-bluu.jpg" alt="Kaftani ya bluu yenye mapambo ya kijiometri" loading="lazy"><span class="tag">Kaftani ya bluu</span></button>
+    </div>
+  </div>
+</section>
 
 <section class="rack" id="rafu">
   <div class="wrap">
     <div class="head">
-      <div><h2>Kwenye rafu sasa</h2><p>Bonyeza "Uliza bei" kuona bei, saizi na rangi zilizopo. Tunakujibu WhatsApp.</p></div>
+      <div><h2>Kwenye rafu sasa</h2><p>Bonyeza nguo uone kwa ukubwa, chagua saizi, kisha agiza WhatsApp. Tunakujibu na bei na rangi zilizopo.</p></div>
       <div class="filters" role="group" aria-label="Chuja kwa aina">
         <button aria-pressed="true" data-f="zote">Zote</button><button aria-pressed="false" data-f="wanawake">Wanawake</button><button aria-pressed="false" data-f="wanaume">Wanaume</button><button aria-pressed="false" data-f="seti">Seti</button><button aria-pressed="false" data-f="viatu">Raba</button>
       </div>
@@ -58,27 +78,37 @@
   </div>
 </section>
 
+<section class="how">
+  <div class="wrap">
+    <h2>Kuagiza ni rahisi</h2>
+    <ol>
+      <li><b>Chagua</b><span>Bonyeza nguo unayoipenda na uchague saizi.</span></li>
+      <li><b>Tuma WhatsApp</b><span>Ujumbe unaandikwa wenyewe. Tunakujibu na bei na rangi zilizopo.</span></li>
+      <li><b>Chukua dukani</b><span>Tunakuwekea mzigo wako, unapita Barabara ya TANESCO kuuchukua.</span></li>
+    </ol>
+  </div>
+</section>
+
 <section class="loyal" id="kadi">
   <div class="wrap">
     <div>
       <h2>Kadi ya uaminifu</h2>
-      <p class="sub">Kila unaporudi EA DOCKXS unakaribia zawadi yako. Kadi inakaa kwenye simu yako, haipotei, haihitaji app.</p>
+      <p class="sub">Kila unaporudi EA DOCKXS unakaribia zawadi yako. Kadi inakaa kwenye simu yako: haipotei, haihitaji app.</p>
       <ul class="rules">
         <li><span>🛍️</span><div>Kila manunuzi ya <b>TSh 20,000</b> au zaidi unapata stempu 1.</div></li>
         <li><span>🎁</span><div>Ukikusanya stempu 5, manunuzi yanayofuata yana <b>punguzo la 10%</b>.</div></li>
         <li><span>🤝</span><div>Mlete rafiki kwa code yako: yeye anapata <b>5%</b> siku ya kwanza, wewe unapata stempu 1 ya ziada.</div></li>
       </ul>
     </div>
-    <div class="card" aria-label="Mfano wa kadi ya uaminifu">
-      <div class="brand">EA DOCKXS</div>
-      <div class="who">Kadi ya uaminifu</div>
+    <div class="card" id="lcard" aria-label="Mfano wa kadi ya uaminifu">
+      <div class="card-row"><div><div class="brand">EA DOCKXS</div><div class="who">Kadi ya uaminifu</div></div><div class="chip-gold" aria-hidden="true"></div></div>
       <div class="stamps" aria-hidden="true"><div class="st on">★</div><div class="st on">★</div><div class="st on">★</div><div class="st"></div><div class="st">🎁</div></div>
       <div class="prog">Stempu 3 kati ya 5. Zimebaki 2 upate punguzo.</div>
       <form class="join" id="join">
         <div class="refnote" id="refnote" hidden></div>
         <label>Jina lako<input id="jn" autocomplete="name" placeholder="mf. Neema John" required></label>
         <label>Code ya rafiki (kama unayo)<input id="jr" autocomplete="off" placeholder="mf. EA-7KQ2M"></label>
-        <button class="wa" type="submit" style="justify-content:center;padding:14px">Jiunge kupitia WhatsApp</button>
+        <button class="wa big" type="submit">Jiunge kupitia WhatsApp</button>
       </form>
     </div>
   </div>
@@ -86,9 +116,10 @@
 
 <section class="visit" id="duka">
   <div class="wrap">
-    <img src="img/duka-usiku.jpg" alt="Duka la EA DOCKXS usiku, bango linalong'aa na mannequin dirishani" loading="lazy">
+    <figure class="night"><img src="img/duka-usiku.jpg" alt="Duka la EA DOCKXS usiku, bango linalong'aa na mannequin dirishani" loading="lazy"></figure>
     <div>
       <h2>Tutembelee</h2>
+      <p class="visit-lead">Bango la dhahabu linaonekana ukiwa mbali. Ingia, jaribu, ondoka ukiwa wa kwanza kwenye trend.</p>
       <dl>
         <dt>Mahali</dt><dd>Barabara ya TANESCO, Arusha</dd>
         <dt>WhatsApp</dt><dd>0613 122 700</dd>
@@ -96,9 +127,16 @@
       </dl>
       <div class="cta">
         <a class="wa" data-wa="Habari EA DOCKXS! 👋 Naomba maelekezo ya kufika dukani." href="#">Uliza njia WhatsApp</a>
-        <a class="wa ghost" href="https://www.google.com/maps/search/?api=1&query=TANESCO+Road+Arusha" target="_blank" rel="noopener">Fungua ramani</a>
+        <a class="wa ghost dark" href="https://www.google.com/maps/search/?api=1&query=TANESCO+Road+Arusha" target="_blank" rel="noopener">Fungua ramani</a>
       </div>
     </div>
+  </div>
+</section>
+
+<section class="ig">
+  <div class="wrap">
+    <p>Mzigo mpya unaonekana kwanza Instagram.</p>
+    <a class="wa big" href="https://instagram.com/eadockxs.official" target="_blank" rel="noopener">Tufuate @eadockxs.official</a>
   </div>
 </section>
 </main>
@@ -106,6 +144,21 @@
 <footer><div class="wrap"><span>© EA DOCKXS. Vaa kwa Fahari.</span><span>Barabara ya TANESCO, Arusha</span></div></footer>
 <a class="wa float" data-wa="Habari EA DOCKXS! 👋" href="#">WhatsApp</a>
 
-<script src="site.js?v=1"></script>
+<dialog id="qv" aria-label="Angalia nguo">
+  <div class="qv-in">
+    <div class="qv-img"><img id="qv-img" alt=""></div>
+    <div class="qv-body">
+      <button class="qv-x" type="button" aria-label="Funga">✕</button>
+      <p class="qv-cat" id="qv-cat"></p>
+      <h3 id="qv-name"></h3>
+      <p class="qv-note">Chagua saizi, kisha tuma. Tunakujibu na bei na rangi zilizopo.</p>
+      <div class="sizes" id="qv-sizes" role="group" aria-label="Saizi"></div>
+      <a class="wa big" id="qv-wa" target="_blank" rel="noopener" href="#">Agiza WhatsApp</a>
+      <p class="qv-stamp">🎟️ Manunuzi ya TSh 20,000+ yanakupa stempu 1 kwenye kadi yako.</p>
+    </div>
+  </div>
+</dialog>
+
+<script src="site.js?v=2"></script>
 </body>
 </html>
