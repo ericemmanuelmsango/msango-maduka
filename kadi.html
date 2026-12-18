@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Kadi ya Uaminifu</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--gold:#c9a45c;--gold2:#e8cf96;--ink:#f5ecd9;--mute:#a89d88;--bg:#0b0b0c}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(120% 80% at 50% 0%,#1c1813 0%,var(--bg) 60%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:440px;margin:0 auto;padding:24px 18px calc(32px + env(safe-area-inset-bottom,0px))}
+.brand{text-align:center;margin:6px 0 18px}
+.brand h1{margin:0;font-size:26px;letter-spacing:.14em;color:var(--gold);font-weight:800}
+.brand p{margin:4px 0 0;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+.card{position:relative;border-radius:22px;padding:22px 20px;background:linear-gradient(145deg,#1d1a15 0%,#0f0e0c 55%,#1a1610 100%);border:1px solid rgba(201,164,92,.55);box-shadow:0 20px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+.card:before{content:"";position:absolute;inset:-40% -30% auto auto;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(201,164,92,.22),transparent 70%)}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;position:relative}
+.hi{font-size:13px;color:var(--mute)}.name{font-size:24px;font-weight:800;margin-top:2px}
+.tag{font-size:11px;letter-spacing:.12em;color:var(--gold);border:1px solid rgba(201,164,92,.5);border-radius:20px;padding:4px 10px;white-space:nowrap}
+.stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:22px 0 14px;position:relative}
+.st{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;border:2px dashed rgba(201,164,92,.45);color:rgba(201,164,92,.35)}
+.st.on{border:2px solid var(--gold);background:radial-gradient(circle at 35% 30%,var(--gold2),var(--gold) 60%,#8f7134);color:#1a140a;box-shadow:0 0 18px rgba(201,164,92,.45);animation:pop .5s ease both}
+.st.gift{border-style:solid;border-color:var(--gold2)}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+.prog{font-size:14px;text-align:center;position:relative}.prog b{color:var(--gold)}
+.reward{margin-top:14px;padding:12px;border-radius:14px;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#1a140a;font-weight:800;text-align:center;position:relative}
+.reward small{display:block;font-weight:600;font-size:12px;margin-top:2px}
+.box{margin-top:16px;padding:16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(201,164,92,.25)}
+.box h3{margin:0 0 6px;font-size:15px;color:var(--gold)}.box p{margin:0;font-size:13.5px;line-height:1.6;color:var(--ink)}
+.code{font-size:22px;font-weight:800;letter-spacing:.12em;color:var(--gold2);margin:8px 0}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px 16px;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px;text-decoration:none;text-align:center}
+.btn-g{background:var(--gold);color:#120e07}.btn-o{background:transparent;color:var(--gold);border:1px solid var(--gold)}.btn-w{background:#25d366;color:#06230f}
+input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid rgba(201,164,92,.45);background:#14120e;color:var(--ink);font-size:16px;margin-top:8px}
+.rules{list-style:none;padding:0;margin:8px 0 0;font-size:14px;line-height:1.9}
+.foot{text-align:center;font-size:11.5px;color:var(--mute);margin-top:18px}
+.err{text-align:center;color:var(--mute);padding:40px 10px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="err">⏳ Inapakia kadi…</div></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+/* 🎟️ Kadi ya uaminifu ya mteja — ukurasa wa umma (hauhitaji kuingia).
+   ?duka=CODE          → kujiunga (QR ya kaunta)
+   ?duka=CODE&k=KADI   → kadi ya mteja: stempu, zawadi na code ya kumleta rafiki */
+var CFG = {
+  apiKey: "AIzaSyDE4CyCyhI2dFUvkIJNXB0Fz5oBpGLRA4Y",
+  authDomain: "msango--maduka-a-town.firebaseapp.com",
+  projectId: "msango--maduka-a-town",
+  storageBucket: "msango--maduka-a-town.firebasestorage.app",
+  messagingSenderId: "357014773049",
+  appId: "1:357014773049:web:7a2097fd707cca9aa19ce8"
+};
+var Q = new URLSearchParams(location.search), CODE = (Q.get("duka") || "").replace(/[^a-z0-9-]/g, ""), K = (Q.get("k") || "").replace(/[^a-f0-9]/g, "");
+var app = document.getElementById("app");
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function tsh(n) { return "TSh " + Number(n || 0).toLocaleString("en-US"); }
+function brand(info) { return '<div class="brand"><h1>' + esc(info.shopName || "Duka") + '</h1><p>Kadi ya Uaminifu</p></div>'; }
+function fail(msg) { app.innerHTML = '<div class="err">' + msg + '</div>'; }
+
+function showCard(c, info) {
+  document.title = (c.shopName || "Kadi") + " — Kadi ya " + c.name;
+  var goal = c.goal || 5, n = Math.min(c.stamps || 0, goal), s = "";
+  for (var i = 0; i < goal; i++) s += '<div class="st ' + (i < n ? "on" : "") + (i === goal - 1 ? " gift" : "") + '" style="animation-delay:' + (i * 0.08) + 's">' + (i < n ? "★" : i === goal - 1 ? "🎁" : "") + '</div>';
+  var left = goal - n;
+  var share = "Nimekuletea zawadi 🎁 Tumia code yangu *" + c.ref + "* ukinunua " + (c.shopName || "") + " upate punguzo la " + (c.refPct || 5) + "% 🖤✨" + (info && info.location ? "\n📍 " + info.location : "");
+  app.innerHTML = brand(c) +
+    '<div class="card"><div class="row"><div><div class="hi">Karibu tena,</div><div class="name">' + esc(c.name) + '</div></div><div class="tag">••• ' + esc(c.tail || "") + '</div></div>' +
+    '<div class="stamps">' + s + '</div>' +
+    '<div class="prog">' + (c.rewards > 0 ? "Stempu zako zimetimia! 🎉" : 'Stempu <b>' + n + '/' + goal + '</b> — zimebaki <b>' + left + '</b> upate punguzo la <b>' + (c.pct || 10) + '%</b>') + '</div>' +
+    (c.rewards > 0 ? '<div class="reward">🎁 Una punguzo la ' + (c.pct || 10) + '%' + (c.rewards > 1 ? " × " + c.rewards : "") + '<small>Onyesha kadi hii ukinunua tena</small></div>' : "") +
+    '</div>' +
+    '<div class="box"><h3>🤝 Mlete rafiki</h3><p>Rafiki akinunua kwa code yako anapata punguzo la <b>' + (c.refPct || 5) + '%</b>, na wewe unapata <b>stempu 1 ya ziada</b>.</p>' +
+    '<div class="code">' + esc(c.ref || "") + '</div>' +
+    '<a class="btn btn-w" href="https://wa.me/?text=' + encodeURIComponent(share) + '" target="_blank" rel="noopener">📲 Tuma code kwa rafiki</a></div>' +
+    '<div class="box"><h3>📌 Weka kadi kwenye simu</h3><p>Bonyeza <b>Share → Add to Home Screen</b> (iPhone) au <b>⋮ → Add to Home screen</b> (Android). Kadi itakuwa kama app.</p></div>' +
+    '<div class="foot">Kila manunuzi ya ' + tsh(c.min || 20000) + '+ = stempu 1 · ' + (c.visits || 0) + ' ziara</div>';
+}
+function showJoin(info) {
+  document.title = (info.shopName || "Duka") + " — Jiunge na Kadi";
+  var goal = info.goal || 5;
+  app.innerHTML = brand(info) +
+    '<div class="card"><div class="hi">Jiunge bure 🖤</div><div class="name" style="font-size:21px">Nunua, kusanya stempu, pata zawadi</div>' +
+    '<ul class="rules"><li>🛍️ Kila manunuzi ya <b>' + tsh(info.min || 20000) + '+</b> = stempu 1</li><li>🎁 Stempu <b>' + goal + '</b> = punguzo la <b>' + (info.pct || 10) + '%</b></li><li>🤝 Mlete rafiki: yeye <b>' + (info.refPct || 5) + '%</b>, wewe stempu 1 ya ziada</li></ul></div>' +
+    '<div class="box"><h3>✍️ Jina lako</h3><input id="nm" placeholder="mf. Neema John" autocomplete="name">' +
+    (info.phone ? '<button class="btn btn-w" onclick="join()">📲 Jiunge kupitia WhatsApp</button>' : '<p style="margin-top:10px">Mwambie muuzaji namba yako ya simu ukinunua — kadi yako itatumwa WhatsApp.</p>') +
+    '<p style="margin-top:10px;font-size:12.5px;color:var(--mute)">Ukinunua, mpe muuzaji namba yako ya simu. Kadi yako itakuja WhatsApp.</p></div>';
+  window.join = function () {
+    var nm = (document.getElementById("nm").value || "").trim();
+    var msg = "Habari " + (info.shopName || "") + "! 👋 Nataka kujiunga na Kadi ya Uaminifu." + (nm ? "\nJina: " + nm : "");
+    location.href = "https://wa.me/" + info.phone + "?text=" + encodeURIComponent(msg);
+  };
+}
+(function () {
+  if (!CODE) return fail("Link si sahihi.");
+  try { firebase.initializeApp(CFG); } catch (e) {}
+  var db = firebase.firestore(), col = db.collection("kadi");
+  var infoP = col.doc(CODE + "_info").get().then(function (d) { return d.exists ? d.data() : { shopName: "" }; }).catch(function () { return { shopName: "" }; });
+  if (K) {
+    Promise.all([col.doc(CODE + "_" + K).get(), infoP]).then(function (r) {
+      if (!r[0].exists) return fail("Kadi hii bado haijawekwa. Muombe muuzaji akutumie kadi tena. 🙏");
+      showCard(r[0].data(), r[1]);
+    }).catch(function () { fail("📵 Hakuna mtandao. Jaribu tena."); });
+  } else {
+    infoP.then(showJoin);
+  }
+})();
+</script>
+</body>
+</html>

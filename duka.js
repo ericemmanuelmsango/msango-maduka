@@ -535,6 +535,11 @@ service cloud.firestore {
         allow write: if isAdmin() || (member(code) && paid(code)) || (isStaff() && (docId == 'pos_settings' || isDemo(code)));
       }
     }
+    // 🎟️ kadi za uaminifu za wateja (kadi.html) — jina la kwanza na stempu tu; duka lenyewe ndilo linaandika
+    match /kadi/{id} {
+      allow read: if true;
+      allow write: if isAdmin() || (member(id.split('_')[0]) && paid(id.split('_')[0]));
+    }
     match /brands/{code} {
       allow read: if true;
       allow write: if isAdmin() || isStaff();

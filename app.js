@@ -936,6 +936,7 @@ function renderShell() {
     mainstore: ["Dukani", "Shop stock — receiving only"],
     godown: ["Godown", "Warehouse stock — receive and dispatch"],
     sales: ["Sales", "Record what you sold today"],
+    kadi: ["Kadi & Wateja", "Kadi ya uaminifu — stempu, zawadi, rafiki na kuwarudisha wateja"],
     expenses: ["Matumizi", "Shop expenses — rent, transport, salaries… (shared with the POS)"],
     settings: ["Settings", "Manage your passwords"],
   };
@@ -949,6 +950,7 @@ function renderShell() {
     ["mainstore", "🏪", "Dukani"],
     ["godown", "🏭", "Godown"],
     ["sales", "💰", "Sales"],
+    ["kadi", "🎟️", "Kadi & Wateja"],
     ["expenses", "💸", "Matumizi"],
     ["reports", "📊", "Reports"],
     ["alerts", "🔔", "Alerts"],
@@ -963,7 +965,7 @@ function renderShell() {
         <div><h2>${esc(SHOP ? SHOP.name : "E.E.MSANGO CO. LTD")}</h2><small>${SHOP ? esc(ed().name) : "Manage • Track • Grow"}</small></div>
       </div>
       <ul class="menu">
-        ${menuItems.filter(([id]) => ["dashboard", "settings", "expenses"].includes(id) || has(id)).map(([id, icon, label]) => `
+        ${menuItems.filter(([id]) => ["dashboard", "settings", "expenses"].includes(id) || (id === "kadi" ? typeof kdOn === "function" && kdOn() : has(id))).map(([id, icon, label]) => `
           <li class="${UI.page === id ? "active" : ""}" onclick="setPage('${id}')">
             ${icon} <span>${label}</span>
             ${id === "alerts" && dueCount > 0 ? `<span class="menu-badge">${dueCount}</span>` : ""}
@@ -1015,7 +1017,7 @@ function renderShell() {
 /* Update a number on screen without redrawing the whole page (keeps typing fast). */
 function setText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
 
-function setPage(p) { if (!["dashboard", "settings", "expenses"].includes(p) && !has(p)) p = "dashboard"; if (UI.page !== p) UI.search = ""; UI.page = p; UI.receiptEntryId = null; rerender(); }
+function setPage(p) { if (!["dashboard", "settings", "expenses"].includes(p) && !(p === "kadi" ? typeof kdOn === "function" && kdOn() : has(p))) p = "dashboard"; if (UI.page !== p) UI.search = ""; UI.page = p; UI.receiptEntryId = null; rerender(); }
 function clearSearch() { UI.search = ""; rerender(); }
 
 function safeRenderPage(page) {

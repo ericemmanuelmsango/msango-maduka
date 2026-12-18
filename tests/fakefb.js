@@ -12,6 +12,7 @@
     const admin = em === SCEN.admin, seg = path.split("/");
     const sd = store["settings/staff"], staff = !!(em && sd && (sd.emails || []).includes(em));
     if (seg[0] === "brands") return write && !admin && !staff;
+    if (seg[0] === "kadi") { if (!write || admin) return false; const sh = store["shops/" + seg[1].split("_")[0]]; return !(sh && (sh.members || []).includes(em) && sh.active && sh.paidUntil > Date.now()); }
     if (seg[0] === "settings" && seg[1] === "staff" && !write) return !(admin || staff);
     if (seg[0] === "settings") return seg[1] === "public" && !write ? !em : !admin;
     if (seg[0] === "clients") return !admin && !staff;
