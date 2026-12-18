@@ -59,6 +59,10 @@ var CFG = {
 };
 var Q = new URLSearchParams(location.search), CODE = (Q.get("duka") || "").replace(/[^a-z0-9-]/g, ""), K = (Q.get("k") || "").replace(/[^a-f0-9]/g, "");
 var app = document.getElementById("app");
+// data iliyobebwa ndani ya link (d=…) — inatumika kama hati ya cloud haipatikani
+var D = (function () { try { var b = (Q.get("d") || "").replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "="; return b ? JSON.parse(decodeURIComponent(escape(atob(b)))) : null; } catch (e) { return null; } })();
+function fromD(d) { return { name: d.n, stamps: d.s, goal: d.g, rewards: d.w, pct: d.p, refPct: d.rp, min: d.m, ref: d.r, tail: d.t, visits: d.v, shopName: d.sn }; }
+function infoD(d) { return { shopName: d.sn, phone: d.ph, goal: d.g, pct: d.p, refPct: d.rp, min: d.m, location: d.l }; }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function tsh(n) { return "TSh " + Number(n || 0).toLocaleString("en-US"); }
 function brand(info) { return '<div class="brand"><h1>' + esc(info.shopName || "Duka") + '</h1><p>Kadi ya Uaminifu</p></div>'; }
@@ -101,12 +105,17 @@ function showJoin(info) {
   if (!CODE) return fail("Link si sahihi.");
   try { firebase.initializeApp(CFG); } catch (e) {}
   var db = firebase.firestore(), col = db.collection("kadi");
-  var infoP = col.doc(CODE + "_info").get().then(function (d) { return d.exists ? d.data() : { shopName: "" }; }).catch(function () { return { shopName: "" }; });
+  var fbInfo = D ? infoD(D) : { shopName: "" };
+  var infoP = col.doc(CODE + "_info").get().then(function (d) { return d.exists ? d.data() : fbInfo; }).catch(function () { return fbInfo; });
   if (K) {
-    Promise.all([col.doc(CODE + "_" + K).get(), infoP]).then(function (r) {
-      if (!r[0].exists) return fail("Kadi hii bado haijawekwa. Muombe muuzaji akutumie kadi tena. 🙏");
-      showCard(r[0].data(), r[1]);
-    }).catch(function () { fail("📵 Hakuna mtandao. Jaribu tena."); });
+    var cardP = col.doc(CODE + "_" + K).get().then(function (d) { return d.exists ? d.data() : null; }).catch(function () { return null; });
+    Promise.all([cardP, infoP]).then(function (r) {
+      var c = r[0];
+      // kadi ya cloud ikiwa ya zamani kuliko ya link, au haipo — tumia ya link
+      if (D && D.n && (!c || (D.v || 0) > (c.visits || 0))) c = fromD(D);
+      if (!c) return fail("Kadi hii bado haijawekwa. Muombe muuzaji akutumie kadi tena. 🙏");
+      showCard(c, r[1]);
+    });
   } else {
     infoP.then(showJoin);
   }

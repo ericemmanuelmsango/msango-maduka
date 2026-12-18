@@ -70,6 +70,7 @@ with sync_playwright() as pw:
     kp = J("renderPage('kadi')"); assert "Juma" not in kp.split("Warudishe wateja")[1].split("Wateja wa kadi")[0], "ameondoka kwa siku 30"
     info = store(p).get("kadi/ea1_info"); print(info); assert info and info["phone"] == "255613000111"
     link = J("kdCardLink('255754111222')"); print(link)
+    J("kdSetShopPhone('0613 122 700')"); join = J("kdJoinLink()"); assert "&d=" in join and "&d=" in link
     print("errs", p.errs); assert not [e for e in p.errs if "qrcode" not in e]
     shot(p, "kadi_page")
     p.browser_.close()
@@ -81,7 +82,19 @@ with sync_playwright() as pw:
     shot(p, "kadi_card")
     p.goto(BASE + "kadi.html?duka=ea1"); p.wait_for_timeout(1000)
     t = p.inner_text("#app"); assert "Jiunge" in t; shot(p, "kadi_join")
+    # bila hati za cloud (rules hazijabadilishwa): data ya link inatosha
+    p.goto(link.replace("http://localhost:8799/", BASE)); p.wait_for_timeout(1200)
+    st3 = {k: v for k, v in st.items() if not k.startswith("kadi/")}
+    t = p.inner_text("#app"); assert "Neema" in t and code in t, t[:200]
+    p.goto(join.replace("http://localhost:8799/", BASE)); p.wait_for_timeout(1000)
+    assert "Jiunge kupitia WhatsApp" in p.inner_text("#app")
     print("errs", p.errs); assert not p.errs
+    p.browser_.close()
+    # bila hati za cloud kabisa (rules za zamani): kadi inasomwa kutoka link
+    p = open_page(pw, link.replace("http://localhost:8799/", ""), shop_store("ea1", "mitindo", ""), email=None, w=400, h=860, mobile=True); p.wait_for_timeout(1200)
+    t = p.inner_text("#app"); assert "Neema" in t and code in t and "2/5" in t, t[:200]
+    p.goto(BASE + join.replace("http://localhost:8799/", "")); p.wait_for_timeout(1000)
+    assert "Jiunge kupitia WhatsApp" in p.inner_text("#app") and "Duka la Mitindo" in p.inner_text("#app")
     p.browser_.close()
     # duka la spea halina kadi
     p = open_page(pw, "index.html?duka=sp3", shop_store("sp3", "spea", "")); p.wait_for_timeout(1500)

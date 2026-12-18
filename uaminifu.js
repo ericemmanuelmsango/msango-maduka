@@ -42,8 +42,22 @@ function kdRefCode(phone) {
   return pre + "-" + n.slice(-5).padStart(5, "X");
 }
 function kdBase() { return location.origin + location.pathname.replace(/[^/]*$/, ""); }
-function kdCardLink(phone) { return kdBase() + "kadi.html?duka=" + SHOP.code + "&k=" + kdCardId(phone); }
-function kdJoinLink() { return kdBase() + "kadi.html?duka=" + SHOP.code; }
+/* data ya kadi inabebwa pia NDANI ya link (d=…) — kadi inafunguka hata kama hati ya umma haipatikani */
+function kdPack(o) { try { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); } catch (e) { return ""; } }
+function kdShopPhone() { return kdPhone((STATE.settings || {}).kadiPhone) || kdPhone(SHOP.phone) || ""; }
+function kdCardData(phone, extra) {
+  const c = kdCustomer(phone, extra); if (!c) return null;
+  return { n: kdFirst(c.name), s: c.progress, g: KD.GOAL, w: c.available, p: KD.PCT, rp: KD.REF_PCT, m: KD.MIN, r: kdRefCode(phone), t: phone.slice(-3), v: c.count, sn: SHOP.name || "", ph: kdShopPhone(), u: todayStr() };
+}
+function kdCardLink(phone, extra) { const d = kdCardData(phone, extra); return kdBase() + "kadi.html?duka=" + SHOP.code + "&k=" + kdCardId(phone) + (d ? "&d=" + kdPack(d) : ""); }
+function kdJoinLink() { return kdBase() + "kadi.html?duka=" + SHOP.code + "&d=" + kdPack({ sn: SHOP.name || "", ph: kdShopPhone(), g: KD.GOAL, p: KD.PCT, rp: KD.REF_PCT, m: KD.MIN, l: SHOP.location || "" }); }
+function kdSetShopPhone(v) {
+  const p = kdPhone(v);
+  if (v && !p) { UI.toastMsg = "⚠️ Namba si sahihi — mf. 0613 122 700"; return rerender(); }
+  STATE.settings = { ...STATE.settings, kadiPhone: p };
+  try { saveSettings(); } catch (e) {}
+  kdPublishInfo.done = null; UI.toastMsg = "✅ Namba ya WhatsApp ya duka imehifadhiwa"; rerender();
+}
 function kdFirst(name) { return String(name || "").trim().split(/\s+/)[0] || "Mteja"; }
 function kdDaysAgo(ds) { const t = Date.parse((ds || "") + "T12:00:00"); return isNaN(t) ? 9999 : Math.floor((Date.now() - t) / 864e5); }
 
@@ -104,10 +118,10 @@ function kdPublish(phone, extra) {
 function kdPublishInfo() {
   try {
     if (!kdOn() || typeof db === "undefined") return;
-    const sig = [SHOP.name, SHOP.phone, SHOP.location].join("|");
+    const sig = [SHOP.name, kdShopPhone(), SHOP.location].join("|");
     if (kdPublishInfo.done === sig) return; kdPublishInfo.done = sig;
     db.collection("kadi").doc(SHOP.code + "_info").set({
-      shop: SHOP.code, shopName: SHOP.name || "", phone: kdPhone(SHOP.phone) || "", location: SHOP.location || "",
+      shop: SHOP.code, shopName: SHOP.name || "", phone: kdShopPhone(), location: SHOP.location || "",
       goal: KD.GOAL, pct: KD.PCT, refPct: KD.REF_PCT, min: KD.MIN, updatedAt: Date.now(),
     }).catch(() => {});
   } catch (e) {}
@@ -265,6 +279,11 @@ function renderKadiPage() {
         <h3 style="margin:0 0 6px">📱 QR ya kaunta</h3>
         <p style="font-size:13px;margin:0 0 8px;line-height:1.6">Mteja anascan, anajiunga kupitia WhatsApp. Ukiuza, andika namba yake ya simu kwenye <b>Sales</b> — stempu inaingia yenyewe.<br>
         🛍️ ${fmt(KD.MIN)}+ = stempu 1 · 🎁 stempu ${KD.GOAL} = punguzo ${KD.PCT}% · 🤝 rafiki: ${KD.REF_PCT}% + stempu 1 kwa aliyemleta</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px">
+          <span style="font-size:12.5px">📲 WhatsApp ya duka:</span>
+          <input id="kd-shop-phone" class="field field-sm" type="tel" inputmode="tel" style="max-width:180px;margin:0" placeholder="mf. 0613 122 700" value="${esc(kdShowPhone(kdShopPhone()))}" onchange="kdSetShopPhone(this.value)">
+          ${kdShopPhone() ? "" : `<span style="font-size:11.5px;color:#b91c1c">⚠️ Weka namba — wateja wajiunge kupitia WhatsApp</span>`}
+        </div>
         <button class="btn btn-sm btn-primary" onclick="kdPrintPoster()">🖨️ Chapisha bango la QR</button>
         <button class="btn btn-sm btn-ghost" onclick="kdCopy('${kdJoinLink()}')">🔗 Nakili link</button>
       </div>
