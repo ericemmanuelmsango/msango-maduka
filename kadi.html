@@ -107,8 +107,8 @@ function showJoin(info) {
   var db = firebase.firestore(), col = db.collection("kadi");
   var fbInfo = D ? infoD(D) : { shopName: "" };
   var infoP = col.doc(CODE + "_info").get().then(function (d) { return d.exists ? d.data() : fbInfo; }).catch(function () { return fbInfo; });
-  if (K) {
-    var cardP = col.doc(CODE + "_" + K).get().then(function (d) { return d.exists ? d.data() : null; }).catch(function () { return null; });
+  if (K || (D && D.n)) {
+    var cardP = !K ? Promise.resolve(null) : col.doc(CODE + "_" + K).get().then(function (d) { return d.exists ? d.data() : null; }).catch(function () { return null; });
     Promise.all([cardP, infoP]).then(function (r) {
       var c = r[0];
       // kadi ya cloud ikiwa ya zamani kuliko ya link, au haipo — tumia ya link

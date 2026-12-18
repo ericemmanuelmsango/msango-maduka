@@ -15,6 +15,71 @@
   const total = (s) => Object.values(s.v || {}).reduce((a, b) => a + (Number(b) || 0), 0);
   const priceOf = (s) => Math.round((Number(s.price) || 0) * (1 - (Number(s.disc) || 0) / 100));
   const ptsRate = () => Number(S("ptsPer", 1000)) || 1000, ptsVal = () => Number(S("ptsVal", 10)) || 0;
+  /* ---------- 🎟️ KADI YA UAMINIFU: stempu 1 kwa manunuzi ya 20,000+, stempu 5 = punguzo 10%,
+     rafiki 5% + stempu 1 kwa aliyemleta, kuwarudisha wasiokuja siku 60+ (WhatsApp) ---------- */
+  const KD = { MIN: 20000, GOAL: 5, PCT: 10, REF_PCT: 5, WINBACK: 60, RENUDGE: 30 };
+  const kdNum = (v) => { let d = String(v || "").replace(/\D/g, ""); if (d.length === 10 && d[0] === "0") d = "255" + d.slice(1); else if (d.length === 9 && /^[67]/.test(d)) d = "255" + d; return /^255[67]\d{8}$/.test(d) ? d : ""; };
+  const kdHash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36).toUpperCase(); };
+  const kdRef = (c) => ((String(SHOP && SHOP.name || "EA").replace(/[^A-Za-z]/g, "").slice(0, 2) || "EA").toUpperCase()) + "-" + kdHash("ref:" + c.id).replace(/[O0I1]/g, "X").slice(-5).padStart(5, "X");
+  const kdByRef = (code) => { const k = String(code || "").trim().toUpperCase(); return k ? custs().find((c) => kdRef(c) === k) || null : null; };
+  function kdState(c) {
+    const stamps = Number(c.stamps) || 0, earned = Math.floor(stamps / KD.GOAL), used = Number(c.kdUsed) || 0, avail = Math.max(0, earned - used);
+    let prog = stamps - earned * KD.GOAL; if (avail > 0 && prog === 0) prog = KD.GOAL;
+    return { stamps, avail, prog, refOk: !!c.refBy && !c.refDone && !(c.visits > 0) };
+  }
+  const kdDots = (n) => `<span style="color:#c9a45c;letter-spacing:2px">${"●".repeat(Math.min(n, KD.GOAL))}${"○".repeat(Math.max(0, KD.GOAL - n))}</span>`;
+  const kdShopPhone = () => kdNum(S("phone", "")) || kdNum(SHOP && SHOP.phone) || "";
+  const kdBase = () => location.origin + location.pathname.replace(/[^/]*$/, "");
+  const kdPack = (o) => { try { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); } catch (e) { return ""; } };
+  const kdShop = () => ({ sn: (SHOP && SHOP.name) || "", ph: kdShopPhone(), g: KD.GOAL, p: KD.PCT, rp: KD.REF_PCT, m: KD.MIN, l: (SHOP && SHOP.location) || S("address", "") });
+  const kdJoinLink = () => kdBase() + "kadi.html?duka=" + SHOP.code + "&d=" + kdPack(kdShop());
+  function kdCardLink(c) { const k = kdState(c); return kdBase() + "kadi.html?duka=" + SHOP.code + "&d=" + kdPack({ ...kdShop(), n: String(c.name || "").trim().split(/\s+/)[0] || "Mteja", s: k.prog, w: k.avail, r: kdRef(c), t: kdNum(c.phone).slice(-3), v: Number(c.visits) || 0, u: today() }); }
+  const kdWa = (phone, text) => window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(text), "_blank");
+  const first = (n) => String(n || "").trim().split(/\s+/)[0] || "Mteja";
+  function kdSendCard(id) {
+    const c = get(id), p = c && kdNum(c.phone); if (!p) return toast("Mteja huyu hana namba ya simu sahihi");
+    const k = kdState(c);
+    kdWa(p, `Habari ${first(c.name)}! 🖤✨ Karibu ${SHOP.name}.\n\nHii ni kadi yako ya uaminifu — una stempu ${k.prog}/${KD.GOAL}.${k.avail ? ` 🎁 Una punguzo la ${KD.PCT}% linakusubiri!` : ` Ukifikisha ${KD.GOAL} unapata punguzo la ${KD.PCT}%.`}\n\n🎟️ ${kdCardLink(c)}\n\nMlete rafiki kwa code yako ${kdRef(c)}: yeye anapata ${KD.REF_PCT}% na wewe stempu 1 ya ziada!`);
+  }
+  function kdWinBack(id) {
+    const c = get(id), p = c && kdNum(c.phone); if (!p) return toast("Hana namba ya simu");
+    const k = kdState(c);
+    kdWa(p, `Habari ${first(c.name)}! 👋 Tumekumiss ${SHOP.name} 🖤✨\n\nMzigo mpya wa mitindo umeingia — njoo uone kabla haujaisha.${k.avail ? `\n\n🎁 Bado una punguzo la ${KD.PCT}% linakusubiri!` : `\n\nUna stempu ${k.prog}/${KD.GOAL} — ${KD.GOAL - k.prog} tu zimebaki upate punguzo la ${KD.PCT}%.`}\n\n🎟️ Kadi yako: ${kdCardLink(c)}`);
+    patch(id, { kdNudged: today() });
+  }
+  function kdQr(text, size) {
+    if (typeof qrcode !== "function") {
+      if (!kdQr.loading) { kdQr.loading = 1; const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"; sc.onload = () => render(); document.head.appendChild(sc); }
+      return `<div class="mu xs" style="width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center">QR inapakia…</div>`;
+    }
+    const q = qrcode(0, "M"); q.addData(text); q.make();
+    return q.createSvgTag({ cellSize: 4, margin: 4, scalable: true }).replace("<svg ", `<svg style="width:${size}px;height:${size}px;background:#fff;display:block" `);
+  }
+  function kdPoster() {
+    if (!kdShopPhone()) return toast("Weka kwanza namba ya simu ya duka (Mipangilio)");
+    const w = window.open("", "_blank"); if (!w) return;
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(SHOP.name)} — Kadi ya Uaminifu</title>
+    <style>body{margin:0;font-family:system-ui,sans-serif;background:#0b0b0c;color:#f5e9cf;display:flex;justify-content:center}
+    .p{width:148mm;min-height:200mm;padding:14mm;text-align:center;border:3px solid #c9a45c;box-sizing:border-box}
+    h1{font-size:30px;letter-spacing:.08em;margin:0 0 4px;color:#c9a45c}h2{font-size:20px;margin:0 0 16px;font-weight:600}
+    .q{display:inline-block;background:#fff;padding:10px;border-radius:12px}.s{font-size:16px;line-height:1.7;margin-top:16px}b{color:#c9a45c}
+    @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><div class="p">
+    <h1>${esc(SHOP.name)}</h1><h2>🎟️ Kadi ya Uaminifu</h2><div class="q">${kdQr(kdJoinLink(), 300)}</div>
+    <div class="s">📱 <b>Scan</b> ujiunge bure<br>🛍️ Kila manunuzi ya <b>${tzs(KD.MIN)}+</b> = stempu 1<br>🎁 Stempu <b>${KD.GOAL}</b> = punguzo la <b>${KD.PCT}%</b><br>🤝 Mlete rafiki: yeye <b>${KD.REF_PCT}%</b>, wewe stempu 1 ya ziada</div>
+    </div><script>setTimeout(function(){print()},500)<\/script></body></html>`);
+    w.document.close();
+  }
+  function kdCopy(t) { try { navigator.clipboard.writeText(t); toast("🔗 Link imenakiliwa"); } catch (e) { prompt("Nakili link:", t); } }
+  function kdUse(kind) { BT.kd = BT.kd === kind ? "" : kind; render(); }
+  function kdSaleBox(c) {
+    const k = kdState(c);
+    if (!kdNum(c.phone)) return `<div class="sm mu">🎟️ Kadi: mteja hana namba ya simu — <a href="#" onclick="PK.pack.custForm('${c.id}');return false">iweke</a></div>`;
+    return `<div class="sm" style="border:1px dashed #c9a45c;border-radius:10px;padding:8px 10px;display:grid;gap:6px">
+      <div class="row between"><span>🎟️ Stempu <b>${k.prog}/${KD.GOAL}</b> ${kdDots(k.prog)}</span><button class="btn s" onclick="PK.pack.kdSendCard('${c.id}')">📲 Kadi</button></div>
+      ${k.avail ? `<label class="row"><input type="checkbox" ${BT.kd === "reward" ? "checked" : ""} onchange="PK.pack.kdUse('reward')"> 🎁 Tumia punguzo la ${KD.PCT}% (stempu ${KD.GOAL} zimetimia)</label>` : ""}
+      ${k.refOk ? `<label class="row"><input type="checkbox" ${BT.kd === "ref" ? "checked" : ""} onchange="PK.pack.kdUse('ref')"> 🤝 Punguzo la rafiki ${KD.REF_PCT}% (ameletwa na ${esc((get(c.refBy) || {}).name || "rafiki")})</label>` : ""}
+      <span class="mu xs">Manunuzi ya ${tzs(KD.MIN)}+ = stempu 1</span></div>`;
+  }
   const SIZES = { nguo: ["XS", "S", "M", "L", "XL", "XXL"], viatu: ["36", "37", "38", "39", "40", "41", "42", "43", "44"], suruali: ["28", "30", "32", "34", "36", "38"], moja: ["Moja"] };
 
   /* ---------- UZA ---------- */
@@ -42,22 +107,24 @@
         : empty("Bado hakuna mitindo.", roleOk(["meneja"]) ? `<button class="btn p" onclick="go('mavazi')">＋ Ongeza mavazi</button>` : "")}
     </div>
     <div class="card sticky"><h3>Mauzo</h3>
-      <label class="l">Mteja (kwa pointi)<select id="bt-cust" class="f" onchange="PK.bt.cust=this.value;render()"><option value="">— mteja wa kawaida —</option>${opt(custs().map((x) => [x.id, x.name + (x.phone ? " · " + x.phone : "")]), BT.cust)}</select></label>
+      <label class="l">Mteja (kwa pointi)<select id="bt-cust" class="f" onchange="PK.bt.cust=this.value;PK.bt.kd='';render()"><option value="">— mteja wa kawaida —</option>${opt(custs().map((x) => [x.id, x.name + (x.phone ? " · " + x.phone : "")]), BT.cust)}</select></label>
+      ${c ? kdSaleBox(c) : ""}
       ${c ? `<div class="row between sm"><span>⭐ Pointi <b>${n0(c.points || 0)}</b>${c.credit ? ` · Salio <b>${tzs(c.credit)}</b>` : ""}</span><button class="btn g s" onclick="PK.pack.custForm()">＋ mpya</button></div>` : `<button class="btn g s" style="justify-self:start" onclick="PK.pack.custForm()">＋ Sajili mteja mpya</button>`}
       ${BT.cart.length ? `<div class="cart">${BT.cart.map((l, i) => `<div class="cline"><span><b>${esc(l.name)}</b><br><small class="mu">${esc(l.size)} · ${esc(l.color)}${l.price < l.full ? " · punguzo" : ""}</small></span><div style="text-align:right"><b class="num">${n0(l.qty * l.price)}</b><div class="q"><button onclick="PK.pack.qty(${i},-1)">−</button><span class="num" style="min-width:20px;text-align:center">${l.qty}</span><button onclick="PK.pack.qty(${i},1)">＋</button></div></div></div>`).join("")}</div>` : `<p class="mu sm" style="margin:0">Bonyeza mtindo, kisha saizi na rangi.</p>`}
       ${BT.cart.length && c && (c.points || 0) >= 1 && ptsVal() ? `<label class="row sm"><input id="bt-use" type="checkbox" ${BT.usePts ? "checked" : ""} onchange="PK.bt.usePts=this.checked;render()"> Tumia pointi (${n0(c.points)} = ${tzs(c.points * ptsVal())})</label>` : ""}
       ${BT.cart.length && c && c.credit ? `<label class="row sm"><input id="bt-cr" type="checkbox" ${BT.useCr ? "checked" : ""} onchange="PK.bt.useCr=this.checked;render()"> Tumia salio la kubadilisha (${tzs(c.credit)})</label>` : ""}
       ${BT.cart.length && roleOk(["meneja"]) ? `<label class="l">Punguzo la ziada<input id="bt-disc" class="f" inputmode="numeric" value="${BT.disc || ""}" oninput="PK.bt.disc=num(this.value);soft()"></label>` : ""}
-      ${(() => { const t = totals(); return `${t.off ? `<div class="row between sm"><span>Makato (pointi/salio/punguzo)</span><b class="num">−${n0(t.off)}</b></div>` : ""}<div class="total"><span>Jumla</span><span class="num">${n0(t.due)}</span></div>`; })()}
+      ${(() => { const t = totals(); return `${t.off ? `<div class="row between sm"><span>Makato (${t.kd ? "kadi " + (t.kdKind === "reward" ? KD.PCT : KD.REF_PCT) + "% · " : ""}pointi/salio/punguzo)</span><b class="num">−${n0(t.off)}</b></div>` : ""}<div class="total"><span>Jumla</span><span class="num">${n0(t.due)}</span></div>`; })()}
       <button class="btn p big" onclick="PK.pack.pay()" ${BT.cart.length ? "" : "disabled"}>💳 Lipa</button>
       ${BT.cart.length ? `<div class="mbar"><span>${BT.cart.reduce((a, l) => a + l.qty, 0)} vipande · <span class="num">${n0(totals().due)}</span></span><button class="btn p" onclick="PK.pack.pay()">💳 Lipa</button></div>` : ""}</div></div>`;
   }
   function totals() {
     const sub = BT.cart.reduce((a, l) => a + l.qty * l.price, 0), c = BT.cust && get(BT.cust), disc = Math.min(BT.disc || 0, sub);
-    let left = sub - disc, pts = 0, cr = 0;
+    let left = sub - disc, pts = 0, cr = 0, kd = 0, kdKind = "";
+    if (c && BT.kd) { const k = kdState(c); if ((BT.kd === "reward" && k.avail) || (BT.kd === "ref" && k.refOk)) { kdKind = BT.kd; kd = Math.round(left * (BT.kd === "reward" ? KD.PCT : KD.REF_PCT) / 100); left -= kd; } }
     if (c && BT.usePts && ptsVal()) { pts = Math.min(c.points || 0, Math.floor(left / ptsVal())); left -= pts * ptsVal(); }
     if (c && BT.useCr) { cr = Math.min(c.credit || 0, left); left -= cr; }
-    return { sub, disc, pts, ptsMoney: pts * ptsVal(), cr, due: left, off: sub - left };
+    return { sub, disc, pts, ptsMoney: pts * ptsVal(), cr, kd, kdKind, due: left, off: sub - left };
   }
   function qty(i, d) { const l = BT.cart[i], s = get(l.style); if (d > 0 && l.qty + 1 > qOf(s, l.size, l.color)) return toast("Hakuna zaidi"); l.qty += d; if (l.qty <= 0) BT.cart.splice(i, 1); render(); }
   function pay() {
@@ -67,24 +134,35 @@
   }
   async function finish(t, p) {
     const lines = BT.cart.map((l) => ({ ...l })), c = BT.cust && get(BT.cust);
-    BT.cart = []; BT.disc = 0; BT.usePts = false; BT.useCr = false;
+    BT.cart = []; BT.disc = 0; BT.usePts = false; BT.useCr = false; BT.kd = "";
+    const stamp = c && (t.sub - t.disc) >= KD.MIN ? 1 : 0;
     const no = await nextNo("sale"), earned = c ? Math.floor(t.due / ptsRate()) : 0;
-    save({ id: newId("sale"), t: "sale", k: "tx", no, items: lines, sub: t.sub, discount: t.disc, ptsUsed: t.pts, ptsMoney: t.ptsMoney, creditUsed: t.cr, total: t.due, ...p, cust: c ? c.id : "", custName: c ? c.name : "", earned, seller: PK.user.name, time: Date.now() });
+    save({ id: newId("sale"), t: "sale", k: "tx", no, items: lines, sub: t.sub, discount: t.disc, ptsUsed: t.pts, ptsMoney: t.ptsMoney, creditUsed: t.cr, kdDisc: t.kd, kdKind: t.kdKind, kdStamp: stamp, total: t.due, ...p, cust: c ? c.id : "", custName: c ? c.name : "", earned, seller: PK.user.name, time: Date.now() });
     lines.forEach((l) => bump(l.style, "v." + l.key, -l.qty));
-    if (c) patch(c.id, { points: (c.points || 0) - t.pts + earned, credit: (c.credit || 0) - t.cr, spent: (c.spent || 0) + t.due, visits: (c.visits || 0) + 1, last: today() });
+    let kdNote = "";
+    if (c) {
+      const up = { points: (c.points || 0) - t.pts + earned, credit: (c.credit || 0) - t.cr, spent: (c.spent || 0) + t.due, visits: (c.visits || 0) + 1, last: today(), stamps: (Number(c.stamps) || 0) + stamp };
+      if (t.kdKind === "reward") up.kdUsed = (Number(c.kdUsed) || 0) + 1;
+      if (t.kdKind === "ref") { up.refDone = true; const r = get(c.refBy); if (r) patch(r.id, { stamps: (Number(r.stamps) || 0) + 1 }); }
+      patch(c.id, up);
+      const k = kdState({ ...c, ...up });
+      kdNote = `🎟️ Stempu ${k.prog}/${KD.GOAL}${k.avail ? ` · 🎁 punguzo ${KD.PCT}% linakusubiri` : ""}`;
+    }
     BT.cust = "";
-    receipt({ title: "RISITI", no, items: lines.map((l) => ({ name: `${l.name} (${l.size}/${l.color})`, qty: l.qty, price: l.price })), discount: t.disc + t.ptsMoney + t.cr, total: t.due, paid: p.paid, method: methodName(p.method), change: p.change, customer: c ? c.name : "", phone: c ? c.phone : "",
-      notes: c ? [`⭐ Pointi: +${earned} (sasa ${(c.points || 0) - t.pts + earned})`].concat(t.cr ? ["Salio lililotumika: " + n0(t.cr)] : []) : [], });
+    receipt({ title: "RISITI", no, items: lines.map((l) => ({ name: `${l.name} (${l.size}/${l.color})`, qty: l.qty, price: l.price })), discount: t.disc + t.ptsMoney + t.cr + t.kd, total: t.due, paid: p.paid, method: methodName(p.method), change: p.change, customer: c ? c.name : "", phone: c ? c.phone : "",
+      notes: c ? [`⭐ Pointi: +${earned} (sasa ${(c.points || 0) - t.pts + earned})`, kdNote].concat(t.cr ? ["Salio lililotumika: " + n0(t.cr)] : []).concat(t.kd ? [`Punguzo la kadi: ${n0(t.kd)}`] : []) : [], });
   }
   function custForm(id) {
     const c = id ? get(id) : { name: "", phone: "", bday: "" };
-    modal(`${mhead(id ? "Mteja" : "Mteja mpya")}<div class="form"><label class="l">Jina<input id="cu-n" class="f" value="${esc(c.name)}"></label><label class="l">Simu<input id="cu-p" class="f" inputmode="tel" value="${esc(c.phone || "")}"></label><label class="l">Siku ya kuzaliwa<input id="cu-b" class="f" type="date" value="${esc(c.bday || "")}"></label><label class="l">Saizi anazopenda<input id="cu-s" class="f" value="${esc(c.sizes || "")}" placeholder="mf. M, viatu 39"></label></div>
-      ${id ? `<p class="sm" style="margin:0">⭐ ${n0(c.points || 0)} pointi · salio ${tzs(c.credit || 0)} · ametumia ${tzs(c.spent || 0)}</p>` : ""}<button class="btn p" onclick="PK.pack.custSave('${id || ""}')">Hifadhi</button>`);
+    modal(`${mhead(id ? "Mteja" : "Mteja mpya")}<div class="form"><label class="l">Jina<input id="cu-n" class="f" value="${esc(c.name)}"></label><label class="l">Simu<input id="cu-p" class="f" inputmode="tel" value="${esc(c.phone || "")}"></label><label class="l">Siku ya kuzaliwa<input id="cu-b" class="f" type="date" value="${esc(c.bday || "")}"></label><label class="l">Saizi anazopenda<input id="cu-s" class="f" value="${esc(c.sizes || "")}" placeholder="mf. M, viatu 39"></label>${id ? "" : `<label class="l">🤝 Code ya rafiki (kama ameletwa)<input id="cu-ref" class="f" placeholder="mf. EA-7KQ2M"></label>`}</div>
+      ${id ? `<p class="sm" style="margin:0">⭐ ${n0(c.points || 0)} pointi · salio ${tzs(c.credit || 0)} · ametumia ${tzs(c.spent || 0)}<br>🎟️ Stempu ${kdState(c).prog}/${KD.GOAL} ${kdDots(kdState(c).prog)} · code ya rafiki <b>${kdRef(c)}</b></p>${kdNum(c.phone) ? `<button class="btn" onclick="PK.pack.kdSendCard('${id}')">📲 Tuma kadi WhatsApp</button>` : ""}` : ""}<button class="btn p" onclick="PK.pack.custSave('${id || ""}')">Hifadhi</button>`);
   }
   function custSave(id) {
     const d = { name: val("cu-n"), phone: val("cu-p"), bday: val("cu-b"), sizes: val("cu-s") }; if (!d.name) return toast("Andika jina");
     if (!id && d.phone && custs().find((c) => c.phone === d.phone)) return toast("Simu hii imeshasajiliwa");
-    if (id) patch(id, d); else { const nid = newId("cust"); save({ id: nid, t: "cust", ...d, points: 0, credit: 0, spent: 0, visits: 0, since: today() }); BT.cust = nid; }
+    let refBy = "";
+    if (!id && val("cu-ref")) { const r = kdByRef(val("cu-ref")); if (!r) return toast("Code ya rafiki haijulikani"); refBy = r.id; }
+    if (id) patch(id, d); else { const nid = newId("cust"); save({ id: nid, t: "cust", ...d, points: 0, credit: 0, spent: 0, visits: 0, stamps: 0, since: today(), ...(refBy ? { refBy } : {}) }); BT.cust = nid; BT.kd = refBy ? "ref" : ""; }
     closeModal();
   }
 
@@ -135,11 +213,22 @@
   function pageWateja() {
     const C = custs().filter((c) => match(c.name + " " + (c.phone || ""), PK.q)).sort((a, b) => (b.spent || 0) - (a.spent || 0));
     const md = today().slice(5), bd = custs().filter((c) => c.bday && c.bday.slice(5) === md);
-    return `<div class="kpis">${kpi("Wateja waliosajiliwa", n0(custs().length), true)}${kpi("Pointi zinazodaiwa", n0(custs().reduce((a, c) => a + (c.points || 0), 0)))}${kpi("Thamani ya pointi", tzs(custs().reduce((a, c) => a + (c.points || 0), 0) * ptsVal()))}${kpi("Salio la kubadilisha", tzs(custs().reduce((a, c) => a + (c.credit || 0), 0)))}</div>
+    const lost = custs().filter((c) => kdNum(c.phone) && c.last && daysBetween(c.last, today()) >= KD.WINBACK && (!c.kdNudged || daysBetween(c.kdNudged, today()) >= KD.RENUDGE)).sort((a, b) => (a.last < b.last ? 1 : -1));
+    const gifts = custs().filter((c) => kdState(c).avail > 0).length;
+    const kdPanel = `<div class="card"><div class="row" style="gap:16px;align-items:center;flex-wrap:wrap">
+        <div style="border:2px solid #c9a45c;border-radius:10px;padding:4px;background:#fff">${kdQr(kdJoinLink(), 130)}</div>
+        <div style="flex:1;min-width:220px;display:grid;gap:6px"><h3 style="margin:0">🎟️ Kadi ya Uaminifu</h3>
+          <p class="sm" style="margin:0">🛍️ ${tzs(KD.MIN)}+ = stempu 1 · 🎁 stempu ${KD.GOAL} = punguzo ${KD.PCT}% · 🤝 rafiki ${KD.REF_PCT}% + stempu 1 kwa aliyemleta</p>
+          <p class="mu xs" style="margin:0">Mteja anascan QR ya kaunta na kujiunga kupitia WhatsApp. Ukiuza, mchague kwenye <b>Uza</b> — stempu inaingia yenyewe.${gifts ? ` · 🎁 <b>${gifts}</b> wana zawadi` : ""}</p>
+          ${kdShopPhone() ? "" : `<p class="err sm" style="margin:0">⚠️ Weka namba ya simu ya duka kwenye ⚙️ Mipangilio — QR inaitumia kwa WhatsApp.</p>`}
+          <div class="row"><button class="btn p s" onclick="PK.pack.kdPoster()">🖨️ Chapisha bango la QR</button><button class="btn s" onclick="PK.pack.kdCopy(PK.pack.kdJoinLink())">🔗 Nakili link</button></div></div></div></div>
+      <div class="card"><h3>📲 Warudishe wateja (${lost.length})</h3><p class="mu xs" style="margin:0">Hawajaja siku ${KD.WINBACK}+. Bonyeza WhatsApp — ujumbe uko tayari. Ukishamtumia, anaondoka hapa kwa siku ${KD.RENUDGE}.</p>
+        ${lost.length ? `<table class="t"><tbody>${lost.slice(0, 40).map((c) => `<tr><td><b>${esc(c.name)}</b><br><small class="mu">${esc(c.phone || "")}</small></td><td class="sm">Mwisho: ${fdate(c.last)}<br><small class="mu">siku ${daysBetween(c.last, today())} · ${kdDots(kdState(c).prog)}</small></td><td class="r"><button class="btn p s" onclick="PK.pack.kdWinBack('${c.id}')">📲 WhatsApp</button></td></tr>`).join("")}</tbody></table>` : `<p class="sm" style="margin:0">✅ Hakuna mteja aliyepotea kwa sasa.</p>`}</div>`;
+    return `${kdPanel}<div class="kpis">${kpi("Wateja waliosajiliwa", n0(custs().length), true)}${kpi("Pointi zinazodaiwa", n0(custs().reduce((a, c) => a + (c.points || 0), 0)))}${kpi("Thamani ya pointi", tzs(custs().reduce((a, c) => a + (c.points || 0), 0) * ptsVal()))}${kpi("Salio la kubadilisha", tzs(custs().reduce((a, c) => a + (c.credit || 0), 0)))}</div>
       <p class="mu sm" style="margin:0">Kanuni: kila ${tzs(ptsRate())} = pointi 1 · pointi 1 = ${tzs(ptsVal())} (badilisha kwenye Mipangilio).</p>
       ${bd.length ? `<div class="card flat">🎂 Leo ni siku ya kuzaliwa ya ${bd.map((c) => `<b>${esc(c.name)}</b> ${c.phone ? `<a class="btn s" target="_blank" href="https://wa.me/${String(c.phone).replace(/\D/g, "").replace(/^0/, "255")}?text=${encodeURIComponent("Heri ya siku ya kuzaliwa " + c.name + "! 🎉 " + SHOP.name + " inakupa zawadi ya punguzo ukitutembelea wiki hii.")}">📲</a>` : ""}`).join(", ")}</div>` : ""}
       <div class="row between">${searchBox("Tafuta mteja…")}<button class="btn p s" onclick="PK.pack.custForm()">＋ Mteja</button></div>
-      ${C.length ? `<div class="tw"><table class="t"><thead><tr><th>Mteja</th><th>Simu</th><th class="r">Pointi</th><th class="r">Salio</th><th class="r">Ametumia</th><th>Mwisho</th></tr></thead><tbody>${C.map((c) => `<tr class="click" onclick="PK.pack.custForm('${c.id}')"><td><b>${esc(c.name)}</b>${(c.spent || 0) >= 500000 ? ' <span class="pill ac">💎 VIP</span>' : ""}<br><small class="mu">${esc(c.sizes || "")}</small></td><td>${esc(c.phone || "")}</td><td class="r num">${n0(c.points || 0)}</td><td class="r num">${n0(c.credit || 0)}</td><td class="r num">${n0(c.spent || 0)}</td><td>${fdate(c.last)}</td></tr>`).join("")}</tbody></table></div>` : empty("Sajili wateja ili wapate pointi kila wanaponunua.")}`;
+      ${C.length ? `<div class="tw"><table class="t"><thead><tr><th>Mteja</th><th>Simu</th><th>Stempu</th><th class="r">Pointi</th><th class="r">Salio</th><th class="r">Ametumia</th><th>Mwisho</th></tr></thead><tbody>${C.map((c) => `<tr class="click" onclick="PK.pack.custForm('${c.id}')"><td><b>${esc(c.name)}</b>${(c.spent || 0) >= 500000 ? ' <span class="pill ac">💎 VIP</span>' : ""}<br><small class="mu">${esc(c.sizes || "")}</small></td><td>${esc(c.phone || "")}</td><td>${kdDots(kdState(c).prog)}${kdState(c).avail ? ' <span class="pill ac">🎁</span>' : ""}</td><td class="r num">${n0(c.points || 0)}</td><td class="r num">${n0(c.credit || 0)}</td><td class="r num">${n0(c.spent || 0)}</td><td>${fdate(c.last)}</td></tr>`).join("")}</tbody></table></div>` : empty("Sajili wateja ili wapate pointi kila wanaponunua.")}`;
   }
 
   /* ---------- MAREJESHO / KUBADILISHA ---------- */
@@ -195,6 +284,6 @@
     ],
     settings: [{ key: "ptsPer", label: "Pointi 1 kwa kila (TSh)", type: "number", def: 1000 }, { key: "ptsVal", label: "Thamani ya pointi 1 (TSh)", type: "number", def: 10 }, { key: "retDays", label: "Siku za kurudisha bidhaa", type: "number", def: 7 }],
     onScan: (code) => { const s = styles().find((x) => x.code && x.code === code); if (!s) return toast("SKU haijasajiliwa"); if (PK.page !== "uza") go("uza"); pick(s.id); },
-    pick, addV: (id, z, c) => addLine(get(id), z, c), qty, pay, custForm, custSave, styleForm, styleSave, stockForm, stockSave, findSale, doReturn,
+    pick, addV: (id, z, c) => addLine(get(id), z, c), qty, pay, custForm, custSave, kdSendCard, kdWinBack, kdPoster, kdCopy, kdUse, kdJoinLink, kdRef, kdState, kdCardLink, styleForm, styleSave, stockForm, stockSave, findSale, doReturn,
   });
 })();

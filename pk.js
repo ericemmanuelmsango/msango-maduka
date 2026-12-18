@@ -640,7 +640,7 @@ function setTheme() {
   if (SHOP) document.title = SHOP.name + " — " + ((INDUSTRIES[SHOP.industry] || {}).name || "Msango");
 }
 function loadPack(industry) {
-  return new Promise((ok, bad) => { const s = document.createElement("script"); s.src = industry + ".js?v=2"; s.onload = ok; s.onerror = () => bad(new Error("Pakiti " + industry + " haikupatikana")); document.head.appendChild(s); });
+  return new Promise((ok, bad) => { const s = document.createElement("script"); s.src = industry + ".js?v=3"; s.onload = ok; s.onerror = () => bad(new Error("Pakiti " + industry + " haikupatikana")); document.head.appendChild(s); });
 }
 function registerPack(p) { PK.pack = p; }
 DUKA_HOOK.rerender = () => render();
