@@ -157,7 +157,9 @@ form.join input:focus{border-color:var(--amber);outline:none;box-shadow:0 0 0 3p
 .visit{background:var(--paper);color:var(--ink);padding:88px 0}
 .visit .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
 .night{margin:0;position:relative}
-.night img{width:100%;border-radius:3px;box-shadow:0 30px 60px rgba(0,0,0,.25)}
+.night img,.night video{width:100%;border-radius:3px;box-shadow:0 30px 60px rgba(0,0,0,.25);display:block}
+.night video{max-height:620px;object-fit:cover;background:#000}
+.visit dd a{text-decoration:none;border-bottom:1px solid #cfc8bb}
 .night:after{content:"";position:absolute;inset:auto 18px -18px auto;width:42%;height:60%;border:2px solid var(--amber);z-index:-1}
 .visit-lead{color:#4e483f;max-width:40ch;margin:16px 0 0}
 .visit dl{display:grid;grid-template-columns:auto 1fr;gap:12px 18px;margin:24px 0 28px;font-size:16.5px}
